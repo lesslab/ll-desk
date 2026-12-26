@@ -4,7 +4,7 @@ import { type Actor, auditStmt, SYSTEM } from './audit';
 import type { Deps, WorkspaceRow } from './context';
 import { newId, now, type Scoped } from './db';
 import { publish } from './hub';
-import { sendMail } from './mailer';
+import { bareAddress, canReplyByMail, sendMail } from './mailer';
 import { createPortalToken, portalUrl } from './portal';
 import { rateLimit } from './ratelimit';
 import { groupExists, nextRoundRobin } from './groups';
@@ -124,7 +124,8 @@ export function ticketReplyAddress(env: Env, w: WorkspaceRow, number: number): s
 }
 
 export function fromAddress(env: Env, w: WorkspaceRow): string {
-  const addr = w.email_from || env.EMAIL_FROM || inboundAddress(env, w);
+  // Either setting may carry its own display name; the workspace's name wins.
+  const addr = bareAddress(w.email_from || env.EMAIL_FROM || inboundAddress(env, w));
   const name = w.name.replace(/["\r\n<>]/g, '');
   return `"${name}" <${addr}>`;
 }
@@ -524,7 +525,7 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
         ? `${fillAckTemplate(ackText, { name: contact.name, email: contact.email, number, subject: ticket.subject, workspace: w.name, opens })}\n\n` +
           `${i18n(w.locale, 'mail.ack_follow', { url: portalUrl(deps.origin, token) })}\n`
         : `${greeting(w.locale, contact.name)}\n\n` +
-          `${i18n(w.locale, 'mail.ack', { workspace: w.name, number })}\n\n` +
+          `${i18n(w.locale, canReplyByMail(deps.env) ? 'mail.ack' : 'mail.ack_noreply', { workspace: w.name, number })}\n\n` +
           `${i18n(w.locale, 'mail.ack_follow', { url: portalUrl(deps.origin, token) })}\n`,
       ticketId: ticket.id,
       headers: { 'Message-ID': messageIdFor(deps.env, newId()), 'Auto-Submitted': 'auto-replied', ...(await threadHeaders(ws, ticket.id)) },
@@ -669,7 +670,7 @@ export async function addMessage(deps: Deps, ws: Scoped, w: WorkspaceRow, ticket
         from: fromAddress(deps.env, w),
         replyTo: ticketReplyAddress(deps.env, w, ticket.number),
         subject: ticketSubject(ticket),
-        text: `${body}\n\n--\n${i18n(w.locale, 'mail.reply_footer', { url: portalUrl(deps.origin, token) })}\n`,
+        text: `${body}\n\n--\n${i18n(w.locale, canReplyByMail(deps.env) ? 'mail.reply_footer' : 'mail.reply_footer_noreply', { url: portalUrl(deps.origin, token) })}\n`,
         ticketId: ticket.id,
         headers: { 'Message-ID': message.email_message_id!, ...autoHeader, ...thread },
       });
@@ -682,7 +683,7 @@ export async function addMessage(deps: Deps, ws: Scoped, w: WorkspaceRow, ticket
         from: fromAddress(deps.env, w),
         replyTo: ticketReplyAddress(deps.env, w, ticket.number),
         subject: ticketSubject(ticket),
-        text: `${body}\n\n--\n${i18n(w.locale, 'mail.cc_footer', { number: ticket.number })}\n`,
+        text: `${body}\n\n--\n${i18n(w.locale, canReplyByMail(deps.env) ? 'mail.cc_footer' : 'mail.cc_footer_noreply', { number: ticket.number })}\n`,
         ticketId: ticket.id,
         headers: { 'Message-ID': message.email_message_id!, ...autoHeader, ...thread },
       });

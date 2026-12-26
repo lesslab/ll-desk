@@ -676,7 +676,7 @@ export function EmailPage(
         <h2>Email</h2>
         <p>
           Outbound driver: <strong>{p.driver}</strong>{' '}
-          <span class="muted small">(set with the <code>EMAIL_DRIVER</code> variable: log, resend or cloudflare)</span>
+          <span class="muted small">(set with the <code>EMAIL_DRIVER</code> variable: log, resend, cloudflare or seshub)</span>
           {p.driver === 'log' ? <span class="muted small"> — nothing leaves the server; see the Outbox.</span> : null}
         </p>
         <p>

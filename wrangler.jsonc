@@ -23,10 +23,11 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorkspaceHub"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
-    // log (store mail in Settings -> Outbox) | resend | cloudflare
-    "EMAIL_DRIVER": "log",
+    // log (store mail in Settings -> Outbox) | resend | cloudflare | seshub
+    // seshub needs the secrets SES_HUB_URL, SES_HUB_KEY, CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET.
+    "EMAIL_DRIVER": "seshub",
     // Default From address; workspaces can override it in Settings -> Email.
-    "EMAIL_FROM": "",
+    "EMAIL_FROM": "no-reply@clearlyreader.com",
     // Domain your support mail is routed from (Email Routing).
     "INBOUND_DOMAIN": "example.com",
     // Your public URL, used for links in mail sent by cron / inbound mail.

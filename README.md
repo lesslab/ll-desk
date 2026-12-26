@@ -42,6 +42,13 @@ every push with the default configuration on its own domain
 (`npm run deploy:domain`, below). The screenshots below are from a demo
 workspace with sample data.
 
+## Outbound mail through ses-hub
+
+`EMAIL_DRIVER=seshub` posts mail to a small SES gateway we run. Set four secrets with
+`npx wrangler secret put <NAME>`: `SES_HUB_URL`, `SES_HUB_KEY`, `CF_ACCESS_CLIENT_ID`,
+`CF_ACCESS_CLIENT_SECRET`. It only sends: mail tells people to answer on the portal page.
+Agents hear about new requests by email once a rule assigns them (Settings -> Rules).
+
 ## Screenshots
 
 | Ticket list | Ticket |
