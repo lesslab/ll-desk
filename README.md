@@ -1,3 +1,29 @@
+# ll-desk
+
+The LessLab support desk: one deployment shared by all LessLab products. It is a
+fork of [Aswincloud/flaredesk](https://github.com/Aswincloud/flaredesk) (from
+commit `e85c687`), licensed under the same AGPL terms (see `LICENSE`).
+
+What this fork changes:
+
+- **Products.** An owner of the first workspace can create one workspace per
+  product ("New product") and switch between them. Each has its own contact
+  form, branding, inbox and API keys. Switching is granted only by the link
+  written at creation, never by a matching email address. The product account
+  has no usable password: sign-in settings stay in the home account.
+- **Simplified Chinese** for everything a requester sees.
+- A **Source code** link in the public page footer.
+- Upstream's GitHub workflows are removed.
+
+Adding a product: choose "New product" in the sidebar, then link your site to
+`/w/<slug>/new`, or add the help button with one line:
+
+```html
+<script src="https://<your-desk>/w/<slug>/widget.js" data-label="Help" async></script>
+```
+
+The text below is upstream's README.
+
 # flaredesk
 
 An open-source helpdesk / ticketing system that runs **entirely on Cloudflare**:
@@ -9,8 +35,6 @@ such as [Chatwoot](https://www.chatwoot.com/): conversations that need follow-up
 be handed over to flaredesk, where they get a ticket number, an owner, an SLA and an
 email thread.
 
-[![CI](https://github.com/Aswincloud/flaredesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Aswincloud/flaredesk/actions/workflows/ci.yml)
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Aswincloud/flaredesk)
 
 Website: <https://flaredesk.aswincloud.com>. The maintainers' own helpdesk runs
 at <https://app.flaredesk.aswincloud.com>: this repository's `main`, deployed on

@@ -8,15 +8,15 @@
 // applies the migrations. Rename the Worker/database/bucket if you like.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "flaredesk",
+  "name": "ll-desk",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-20",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": { "enabled": true },
   "assets": { "directory": "./public" },
-  "d1_databases": [{ "binding": "DB", "database_name": "flaredesk-db", "migrations_dir": "migrations" }],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "flaredesk-files" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "ll-desk-db", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "ll-desk-files" }],
   "durable_objects": {
     "bindings": [{ "name": "HUB", "class_name": "WorkspaceHub" }]
   },
@@ -30,7 +30,7 @@
     // Domain your support mail is routed from (Email Routing).
     "INBOUND_DOMAIN": "example.com",
     // Your public URL, used for links in mail sent by cron / inbound mail.
-    "PUBLIC_URL": ""
+    "PUBLIC_URL": "https://ll-desk.llus.workers.dev"
   }
   // Optional: Workers AI triage.
   // "ai": { "binding": "AI" }

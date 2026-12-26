@@ -1,3 +1,4 @@
+import { ticketUrl } from './products';
 import { auditStmt, SYSTEM } from './audit';
 import type { Deps, WorkspaceRow } from './context';
 import { now, scoped, type Scoped } from './db';
@@ -61,7 +62,7 @@ async function markBreaches(deps: Deps, ws: Scoped, w: WorkspaceRow, t: number):
         to: r.email,
         from: fromAddress(deps.env, w),
         subject: `SLA breached (${which}): ${ticketSubject(ticket)}`,
-        text: `The ${which} target for ticket #${ticket.number} has passed.\n\n${deps.origin}/tickets/${ticket.number}\n`,
+        text: `The ${which} target for ticket #${ticket.number} has passed.\n\n${ticketUrl(deps.origin, ws.workspaceId, ticket.number)}\n`,
         ticketId: ticket.id,
       });
     }
@@ -74,7 +75,7 @@ async function markBreaches(deps: Deps, ws: Scoped, w: WorkspaceRow, t: number):
       console.error('breach rules failed', ticket.id, e);
     }
     deps.waitUntil(publish(deps.env, ws.workspaceId, { type: 'ticket.updated', ticket: ticket.number }));
-    notifyChat(deps, w, 'sla', `:rotating_light: SLA breached (${which}) on ${ticketLink(deps, ticket.number, ticket.subject)}`);
+    notifyChat(deps, w, 'sla', `:rotating_light: SLA breached (${which}) on ${ticketLink(deps, w.id, ticket.number, ticket.subject)}`);
   }
   return due.length;
 }
@@ -110,7 +111,7 @@ async function warnSoonDue(deps: Deps, ws: Scoped, w: WorkspaceRow, t: number): 
         to: u.email,
         from: fromAddress(deps.env, w),
         subject: `${which} due in ${mins} min: ${ticketSubject(ticket)}`,
-        text: `${which} target for ticket #${ticket.number} is due in about ${mins} minutes.\n\n${deps.origin}/tickets/${ticket.number}\n`,
+        text: `${which} target for ticket #${ticket.number} is due in about ${mins} minutes.\n\n${ticketUrl(deps.origin, ws.workspaceId, ticket.number)}\n`,
         ticketId: ticket.id,
       });
     }

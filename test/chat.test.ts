@@ -42,7 +42,7 @@ describe('chat notifications', () => {
     await Promise.all(pending);
     expect(bodies).toHaveLength(1);
     const text = JSON.parse(bodies[0]!).text as string;
-    expect(text).toContain(`<https://desk.test/tickets/${ticket.number}|#${ticket.number} Broken &lt;b&gt;thing&lt;/b&gt; &amp; more>`);
+    expect(text).toContain(`<https://desk.test/tickets/${ticket.number}?ws=${w.workspaceId}|#${ticket.number} Broken &lt;b&gt;thing&lt;/b&gt; &amp; more>`);
     expect(text).toContain('c@\u200bexample.com');
 
     // System-made tickets (sample data) stay out of the team chat.

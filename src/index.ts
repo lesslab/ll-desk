@@ -4,10 +4,11 @@ import { ErrorPage } from './views/errors';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Env } from './env';
 import type { HonoEnv } from './lib/context';
-import { collaboratorGuard, csrf, loadSession } from './lib/session';
+import { actingGuard, collaboratorGuard, csrf, loadSession } from './lib/session';
 import { countWorkspaces } from './lib/workspace';
 import { auth } from './routes/auth';
 import { account } from './routes/account';
+import { followProduct, products } from './routes/products';
 import { sso } from './routes/sso';
 import { csat } from './routes/csat';
 import { reports } from './routes/reports';
@@ -81,7 +82,9 @@ app.use(
 );
 app.use('*', loadSession);
 app.use('*', collaboratorGuard);
+app.use('*', actingGuard);
 app.use('*', csrf);
+app.use('*', followProduct);
 
 app.get('/', async (c) => {
   if (c.get('auth')) return c.redirect('/tickets', 303);
@@ -91,6 +94,7 @@ app.get('/', async (c) => {
 
 app.route('/', auth);
 app.route('/', account);
+app.route('/', products);
 app.route('/', sso);
 
 app.route('/', tickets);

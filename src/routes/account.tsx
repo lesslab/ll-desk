@@ -8,6 +8,7 @@ import { str } from '../lib/http';
 import { sendMail } from '../lib/mailer';
 import { clientIp, rateLimit } from '../lib/ratelimit';
 import { createSession, destroySession, requireAgent } from '../lib/session';
+import { NOT_PRODUCT_ACCOUNT } from '../lib/products';
 import { EMAIL_RE } from '../lib/text';
 import { fromAddress } from '../lib/tickets';
 import type { WorkspaceRow } from '../lib/context';
@@ -172,7 +173,13 @@ function AccountPage({
           </div>
         </form>
       </section>
-      <section class="card narrow">
+      {c.get('auth').actingFrom ? (
+        <section class="card narrow">
+          <h2>Sign-in and security</h2>
+          <p class="muted">Password, two-factor and sessions are managed in {c.get('auth').actingFrom}. Switch back to change them.</p>
+        </section>
+      ) : (
+        <section class="card narrow">
         <h2>Change password</h2>
         <form method="post" action="/account/password" class="stack">
           <Csrf token={c.get('csrf')} />
@@ -188,6 +195,7 @@ function AccountPage({
           </div>
         </form>
       </section>
+      )}
       <section class="card narrow">
         <h2>Desktop notifications</h2>
         <p class="help">Get a system notification for new tickets while flaredesk is open in a background tab (ticket list or a ticket). Set per browser.</p>
@@ -216,6 +224,8 @@ function AccountPage({
           </div>
         </form>
       </section>
+      {c.get('auth').actingFrom ? null : (
+        <>
       <SsoCard csrf={c.get('csrf')} providers={ssoProviders(c.env)} identities={sso.identities} hasPassword={sso.hasPassword} fresh={sso.fresh} />
       <TwoFactorCard c={c} s={twofa} />
       <section class="card narrow">
@@ -230,6 +240,8 @@ function AccountPage({
           </button>
         </form>
       </section>
+        </>
+      )}
     </Layout>
   );
 }
@@ -439,7 +451,7 @@ account.post('/forgot', async (c) => {
   // Same answer whether or not the account exists, so this can't enumerate users.
   if (okIp && okEmail) {
     // Unscoped by necessity: the email is all we know. One link per workspace membership.
-    const users = await c.env.DB.prepare('SELECT id, workspace_id FROM users WHERE email = ?1 LIMIT 5').bind(email).all<{ id: string; workspace_id: string }>();
+    const users = await c.env.DB.prepare(`SELECT u.id, u.workspace_id FROM users u WHERE u.email = ?1 AND ${NOT_PRODUCT_ACCOUNT} LIMIT 5`).bind(email).all<{ id: string; workspace_id: string }>();
     const origin = publicOrigin(c.env, c.req.url);
     for (const u of users.results) {
       const ws = scoped(c.env.DB, u.workspace_id);

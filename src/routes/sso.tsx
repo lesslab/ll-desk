@@ -10,6 +10,7 @@ import { sendMail } from '../lib/mailer';
 import { startChallenge } from '../lib/mfa';
 import { clientIp, rateLimit } from '../lib/ratelimit';
 import { cookieOpts, createSession, destroySession, requireAgent } from '../lib/session';
+import { NOT_PRODUCT_ACCOUNT } from '../lib/products';
 import {
   FLOW_COOKIE,
   FLOW_TTL,
@@ -214,6 +215,7 @@ async function candidatesFor(db: D1Database, id: Identity): Promise<Candidate[] 
     .prepare(
       `SELECT ui.id, ui.workspace_id, ui.user_id FROM user_identities ui
        JOIN memberships m ON m.workspace_id = ui.workspace_id AND m.user_id = ui.user_id
+       JOIN users u ON u.id = ui.user_id AND u.workspace_id = ui.workspace_id AND ${NOT_PRODUCT_ACCOUNT}
        WHERE ui.provider = ?1 AND ui.provider_user_id = ?2 ORDER BY ui.created_at LIMIT 20`,
     )
     .bind(id.provider, id.providerUserId)
@@ -227,7 +229,7 @@ async function candidatesFor(db: D1Database, id: Identity): Promise<Candidate[] 
     .prepare(
       `SELECT u.id, u.workspace_id FROM users u
        JOIN memberships m ON m.workspace_id = u.workspace_id AND m.user_id = u.id
-       WHERE u.email = ?1 ORDER BY u.created_at LIMIT 20`,
+       WHERE u.email = ?1 AND ${NOT_PRODUCT_ACCOUNT} ORDER BY u.created_at LIMIT 20`,
     )
     .bind(id.email)
     .all<{ id: string; workspace_id: string }>();

@@ -144,7 +144,7 @@ export async function alertBadRating(deps: Deps, ws: Scoped, w: WorkspaceRow, ti
   const ticket = await getTicketById(ws, ticketId);
   if (!ticket) return;
   const { notifyChat, ticketLink, chatEscape } = await import('./chat');
-  notifyChat(deps, w, 'csat', `:thumbsdown: Bad rating on ${ticketLink(deps, ticket.number, ticket.subject)}${comment ? `: "${chatEscape(comment.slice(0, 300))}"` : ''}`);
+  notifyChat(deps, w, 'csat', `:thumbsdown: Bad rating on ${ticketLink(deps, w.id, ticket.number, ticket.subject)}${comment ? `: "${chatEscape(comment.slice(0, 300))}"` : ''}`);
   const to = ticket.assignee_id
     ? [ticket.assignee_id]
     : (await ws.all<{ user_id: string }>("SELECT user_id FROM memberships WHERE workspace_id = ?1 AND role IN ('owner','admin')")).map((m) => m.user_id);

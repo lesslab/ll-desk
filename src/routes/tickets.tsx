@@ -773,6 +773,9 @@ tickets.get('/live', async (c) => {
   // Without the Durable Object the client falls back to polling.
   if (!c.env.HUB) return c.text('Live updates unavailable', 503);
   const auth = c.get('auth');
+  // A tab rendered for another product must not receive this one's events.
+  const shown = c.req.query('ws');
+  if (shown && shown !== auth.workspace.id) return c.text('Workspace changed', 409);
   const stub = c.env.HUB.get(c.env.HUB.idFromName(auth.workspace.id));
   // Rebuild the headers so the browser can't claim another agent's identity.
   const headers = new Headers(c.req.raw.headers);

@@ -681,7 +681,9 @@
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     try { if (localStorage.getItem('fd-desktop-notify') !== '1') return; } catch (x) { return; }
     var n = new Notification('New ticket #' + ev.ticket, { body: 'Click to open it in flaredesk.', tag: 'fd-ticket-' + ev.ticket, icon: '/static/favicon.svg' });
-    n.onclick = function () { window.focus(); window.location.href = '/tickets/' + ev.ticket; n.close(); };
+    // Name this page's workspace: another tab may have switched product since.
+    var shown = JSON.parse(document.body.getAttribute('hx-headers') || '{}')['X-FD-Workspace'];
+    n.onclick = function () { window.focus(); window.location.href = '/tickets/' + ev.ticket + (shown ? '?ws=' + encodeURIComponent(shown) : ''); n.close(); };
   }
   var notifyBtn = document.querySelector('[data-desktop-notify]');
   if (notifyBtn) {
@@ -725,7 +727,9 @@
     function open() {
       var ws;
       try {
-        ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live');
+        // Name the page's workspace so a reconnect after a product switch is refused.
+        var page = JSON.parse(document.body.getAttribute('hx-headers') || '{}')['X-FD-Workspace'];
+        ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/live' + (page ? '?ws=' + encodeURIComponent(page) : ''));
       } catch (err) {
         return poll();
       }

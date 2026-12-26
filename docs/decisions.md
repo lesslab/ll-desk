@@ -14,7 +14,9 @@ Decisions made while building unattended. Newest last.
    header, plus Origin check. `/api/*` and `/integrations/*` are exempt (bearer tokens).
 5. **Rate limiting** with a fixed-window counter table in D1 (no extra services).
 6. **Login across workspaces**: the same email may exist in several workspaces; the
-   first workspace whose password matches wins (v0.1 has no workspace switcher).
+   first workspace whose password matches wins. Product accounts are skipped by
+   every email or identity sign-in; they are entered only by switching from the
+   home account (`workspace_links`), so its password and two-factor protect them.
 7. **Timestamps** are epoch milliseconds everywhere.
 8. **Message HTML is generated, never accepted**: bodies are stored as text and
    rendered by escaping + linkifying (`textToHtml`). Inbound HTML-only mail is

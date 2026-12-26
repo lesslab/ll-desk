@@ -1,5 +1,6 @@
 import { hashPassword } from './crypto';
 import { newId, now, scoped } from './db';
+import { unusablePasswordHash } from './sso';
 import type { WorkspaceRow } from './context';
 
 export const DEFAULT_SLA: Record<string, [number, number]> = {
@@ -36,8 +37,11 @@ export interface NewWorkspace {
   slug: string;
   ownerName: string;
   ownerEmail: string;
-  ownerPassword: string;
+  /** Null for a product account: it cannot sign in with a password. */
+  ownerPassword: string | null;
   emailFrom?: string;
+  /** Set for a new product: the account that may switch into it. */
+  homeUserId?: string;
 }
 
 export async function createWorkspace(db: D1Database, input: NewWorkspace): Promise<{ workspaceId: string; userId: string }> {
@@ -45,7 +49,7 @@ export async function createWorkspace(db: D1Database, input: NewWorkspace): Prom
   const userId = newId();
   const ws = scoped(db, workspaceId);
   const t = now();
-  const hash = await hashPassword(input.ownerPassword);
+  const hash = input.ownerPassword === null ? unusablePasswordHash() : await hashPassword(input.ownerPassword);
   const stmts = [
     ws.prepare(
       'INSERT INTO workspaces (workspace_id, id, name, slug, email_from, created_at) VALUES (?1, ?1, ?2, ?3, ?4, ?5)',
@@ -63,6 +67,9 @@ export async function createWorkspace(db: D1Database, input: NewWorkspace): Prom
       t,
     ),
     ws.prepare('INSERT INTO memberships (workspace_id, user_id, role, created_at) VALUES (?1, ?2, ?3, ?4)', userId, 'owner', t),
+    ...(input.homeUserId
+      ? [ws.prepare('INSERT INTO workspace_links (workspace_id, user_id, home_user_id, created_at) VALUES (?1, ?2, ?3, ?4)', userId, input.homeUserId, t)]
+      : []),
     ...Object.entries(DEFAULT_SLA).map(([p, [fr, res]]) =>
       ws.prepare(
         'INSERT INTO sla_policies (workspace_id, priority, first_response_minutes, resolution_minutes) VALUES (?1, ?2, ?3, ?4)',

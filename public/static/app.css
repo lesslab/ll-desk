@@ -391,6 +391,24 @@ body.app { background: var(--bg); display: grid; grid-template-columns: var(--si
 .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .brand-text .ws-name { font-size: var(--fs-base); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-text .brand-product { font-size: 0.6875rem; font-weight: 500; color: var(--muted); letter-spacing: 0.01em; }
+/* Product switcher: the brand row as a button, its menu a native popover.
+   Negative margins keep the logo exactly where the plain brand link puts it. */
+button.product-switch { flex: 1; justify-content: flex-start; min-height: 2.75rem; margin: -0.5rem calc(-1 * var(--s-2)); padding: 0.25rem calc(var(--s-2) - 1px); color: var(--text); text-align: left; }
+button.product-switch:hover:not(:disabled), .product-switch:has(+ .product-menu:popover-open) { background: var(--surface-3); }
+.product-switch > .icon { margin-left: auto; color: var(--muted); }
+.product-menu { position: fixed; inset: auto; top: 3.5rem; left: var(--s-3); margin: 0; width: calc(var(--sidebar-w) - 2 * var(--s-3)); max-height: calc(100dvh - 5rem); overflow-y: auto; padding: var(--s-1); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.product-menu .side-label { padding: var(--s-2) var(--s-2) var(--s-1); }
+.product-menu ul { list-style: none; margin: 0; padding: 0; }
+.product-item, button.ghost.product-item { display: flex; align-items: center; justify-content: flex-start; gap: var(--s-2); width: 100%; min-height: var(--control-h); padding: 0 var(--s-2); border-radius: var(--radius-sm); color: var(--text-2); font-size: var(--fs-sm); font-weight: 500; text-align: left; text-decoration: none; }
+/* Names line up in one column: rows without an icon leave its width free. */
+button.ghost.product-item { padding-left: calc(var(--s-2) * 2 + 16px); }
+a.product-item:hover, button.ghost.product-item:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.product-item.current { color: var(--text); font-weight: 600; }
+.product-item .icon { color: var(--muted); }
+.product-item.current .icon { color: var(--accent); }
+.product-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.product-new { margin-top: var(--s-1); }
+ul + .product-new { border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 .side-nav { display: flex; flex-direction: column; gap: var(--s-4); flex: 1; }
 .side-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .side-label { font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 var(--s-2) var(--s-1); }
@@ -757,6 +775,8 @@ body.public { background: var(--bg); min-height: 100vh; min-height: 100dvh; disp
 body.public main { flex: 1; padding: var(--s-6) var(--s-4) var(--s-8); max-width: 40rem; }
 body.public main > h1 { font-size: var(--fs-2xl); letter-spacing: -0.02em; margin-bottom: var(--s-4); }
 body.public footer { padding: var(--s-6) 0 var(--s-8); }
+body.public footer a { color: inherit; }
+body.public footer a:hover { color: var(--text); }
 .public-brand { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-8) var(--s-4) 0; width: 100%; max-width: 40rem; }
 .public-brand img { display: block; max-height: 2.5rem; width: auto; }
 .public-brand .public-name { font-size: var(--fs-md); font-weight: 650; letter-spacing: -0.01em; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; gap: 0.625rem; }
@@ -791,6 +811,8 @@ body.public .composer > label { gap: 0.375rem; }
   .sidebar .sidebar-close { display: inline-flex; margin-left: auto; }
   .topbar .menu-btn { display: inline-flex; }
   .side-nav a { min-height: 2.5rem; font-size: var(--fs-base); }
+  .product-menu { width: calc(min(18rem, 86vw) - 2 * var(--s-3)); }
+  .product-item, button.ghost.product-item { min-height: 2.75rem; font-size: var(--fs-base); }
   .topbar { padding: 0 var(--s-3); }
   main { padding: var(--s-4) var(--s-4) var(--s-8); }
   .search-trigger kbd { display: none; }

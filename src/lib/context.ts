@@ -59,6 +59,12 @@ export interface AuthInfo {
   user: UserRow;
   role: Role;
   workspace: WorkspaceRow;
+  /** Products this session may switch between (empty when there is only one). */
+  products: { id: string; name: string; current: boolean }[];
+  /** True for an owner of the first workspace, signed in there. */
+  canCreateProduct: boolean;
+  /** Name of the home workspace while acting in another product, else null. */
+  actingFrom: string | null;
   sessionId: string;
   /** Unread in-app notifications, for the bell in the top bar. */
   unread?: number;

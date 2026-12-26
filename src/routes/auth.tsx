@@ -5,6 +5,7 @@ import { hashPassword, sha256Hex, verifyPassword } from '../lib/crypto';
 import { now, newId, scoped } from '../lib/db';
 import { clientIp, rateLimit } from '../lib/ratelimit';
 import { createSession, destroySession } from '../lib/session';
+import { NOT_PRODUCT_ACCOUNT } from '../lib/products';
 import { countWorkspaces, createWorkspace, slugify, validSlug } from '../lib/workspace';
 import { Csrf, Flash, Layout } from '../views/layout';
 import { alertFailedSecondFactor, checkSecondFactor, currentChallenge, endChallenge, MAX_ATTEMPTS, startChallenge } from '../lib/mfa';
@@ -128,7 +129,7 @@ auth.post('/login', async (c) => {
   // Unscoped: login is how we discover which workspace the user belongs to.
   // The same email may exist in several workspaces; the first whose password
   // matches wins.
-  const candidates = await c.env.DB.prepare('SELECT id, workspace_id, password_hash, totp_secret FROM users WHERE email = ?1 ORDER BY created_at')
+  const candidates = await c.env.DB.prepare(`SELECT u.id, u.workspace_id, u.password_hash, u.totp_secret FROM users u WHERE u.email = ?1 AND ${NOT_PRODUCT_ACCOUNT} ORDER BY u.created_at`)
     .bind(email)
     .all<{ id: string; workspace_id: string; password_hash: string; totp_secret: string | null }>();
   for (const u of candidates.results) {

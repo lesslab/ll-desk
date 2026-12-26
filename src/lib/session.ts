@@ -3,6 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { CookieOptions } from 'hono/utils/cookie';
 import { randomToken, sha256Hex, timingSafeEqual } from './crypto';
 import { now, scoped } from './db';
+import { firstWorkspaceId, linkedProducts, linkedUser } from './products';
 import type { AppContext, HonoEnv, Role, UserRow, WorkspaceRow } from './context';
 
 export const SESSION_COOKIE = 'fd_session';
@@ -34,9 +35,22 @@ export async function destroySession(c: AppContext): Promise<void> {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
     const auth = c.get('auth');
-    if (auth) await scoped(c.env.DB, auth.workspace.id).run('DELETE FROM sessions WHERE workspace_id = ?1 AND id = ?2', auth.sessionId);
+    // By id alone: while acting in a product the row belongs to the home workspace.
+    if (auth) await c.env.DB.prepare('DELETE FROM sessions WHERE id = ?1').bind(auth.sessionId).run();
   }
   deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
+}
+
+async function loadAccount(db: D1Database, workspaceId: string, userId: string) {
+  const ws = scoped(db, workspaceId);
+  const user = await ws.first<UserRow & { role: Role }>(
+    `SELECT u.id, u.email, u.name, u.away, m.role FROM users u
+     JOIN memberships m ON m.user_id = u.id AND m.workspace_id = u.workspace_id
+     WHERE u.workspace_id = ?1 AND u.id = ?2`,
+    userId,
+  );
+  const workspace = await ws.first<WorkspaceRow>('SELECT * FROM workspaces WHERE workspace_id = ?1');
+  return user && workspace ? { ws, user, workspace } : null;
 }
 
 // Loads the agent session if there is one; never rejects.
@@ -45,25 +59,45 @@ export const loadSession: MiddlewareHandler<HonoEnv> = async (c, next) => {
   if (token) {
     const id = await sha256Hex(token);
     // Unscoped by necessity: the session row is what tells us the workspace.
-    const s = await c.env.DB.prepare('SELECT workspace_id, user_id, expires_at FROM sessions WHERE id = ?1')
+    const s = await c.env.DB.prepare('SELECT workspace_id, user_id, expires_at, acting_workspace_id FROM sessions WHERE id = ?1')
       .bind(id)
-      .first<{ workspace_id: string; user_id: string; expires_at: number }>();
-    if (s && s.expires_at > now()) {
-      const ws = scoped(c.env.DB, s.workspace_id);
-      const user = await ws.first<UserRow & { role: Role }>(
-        `SELECT u.id, u.email, u.name, u.away, m.role FROM users u
-         JOIN memberships m ON m.user_id = u.id AND m.workspace_id = u.workspace_id
-         WHERE u.workspace_id = ?1 AND u.id = ?2`,
-        s.user_id,
-      );
-      const workspace = await ws.first<WorkspaceRow>('SELECT * FROM workspaces WHERE workspace_id = ?1');
-      if (user && workspace) {
-        const unread = await ws.first<{ n: number }>('SELECT COUNT(*) AS n FROM notifications WHERE workspace_id = ?1 AND user_id = ?2 AND read_at IS NULL', user.id);
-        c.set('auth', { user: { id: user.id, email: user.email, name: user.name, away: user.away ?? 0 }, role: user.role, workspace, sessionId: id, unread: unread?.n ?? 0 });
-        c.set('ws', ws);
-        c.set('workspace', workspace);
-      }
+      .first<{ workspace_id: string; user_id: string; expires_at: number; acting_workspace_id: string | null }>();
+    // The home account must still exist, whatever product is being shown.
+    const home = s && s.expires_at > now() ? await loadAccount(c.env.DB, s.workspace_id, s.user_id) : null;
+    if (s && home) {
+      // Re-checked on every request; a lost link or membership falls back home.
+      const target = s.acting_workspace_id;
+      const actingUser = target ? await linkedUser(c.env.DB, home.user.id, target) : null;
+      const acting = target && actingUser ? await loadAccount(c.env.DB, target, actingUser) : null;
+      const { ws, user, workspace } = acting ?? home;
+      const linked = await linkedProducts(c.env.DB, home.user.id);
+      const products = linked.length
+        ? [{ id: home.workspace.id, name: home.workspace.name }, ...linked].map((p) => ({ ...p, current: p.id === workspace.id }))
+        : [];
+      const canCreateProduct = !acting && user.role === 'owner' && (await firstWorkspaceId(c.env.DB)) === workspace.id;
+      const unread = await ws.first<{ n: number }>('SELECT COUNT(*) AS n FROM notifications WHERE workspace_id = ?1 AND user_id = ?2 AND read_at IS NULL', user.id);
+      c.set('auth', {
+        user: { id: user.id, email: user.email, name: user.name, away: user.away ?? 0 },
+        role: user.role,
+        workspace,
+        sessionId: id,
+        unread: unread?.n ?? 0,
+        products,
+        canCreateProduct,
+        actingFrom: acting ? home.workspace.name : null,
+      });
+      c.set('ws', ws);
+      c.set('workspace', workspace);
     }
+  }
+  await next();
+};
+
+// A product account has no password anyone knows: sign-in settings live in the home account.
+export const actingGuard: MiddlewareHandler<HonoEnv> = async (c, next) => {
+  const from = c.get('auth')?.actingFrom;
+  if (from && c.req.method === 'POST' && /^\/account\/(?:password|2fa|sso|sessions)(?:\/|$)/.test(c.req.path)) {
+    return c.text(`Password, two-factor and sessions are managed in ${from}. Switch back to change them.`, 403);
   }
   await next();
 };
@@ -83,7 +117,7 @@ export const requireAgent: MiddlewareHandler<HonoEnv> = async (c, next) => {
 // forbidden routes, so a newly added route is closed to them by default.
 // Public pages (help center, portal, web form…) are outside AGENT_AREA and
 // behave as for any visitor.
-const AGENT_AREA = /^\/(?:$|overview|tickets|settings|reports|contacts|kb|notifications|attachments|live|account)(?:\/|$)/;
+const AGENT_AREA = /^\/(?:$|products|overview|tickets|settings|reports|contacts|kb|notifications|attachments|live|account)(?:\/|$)/;
 const COLLABORATOR_GET = [
   /^\/$/,
   /^\/overview$/,
@@ -101,6 +135,7 @@ const COLLABORATOR_POST = [
   /^\/tickets\/\d+\/follow$/,
   /^\/tickets\/views(?:\/[^/]+\/delete)?$/,
   /^\/notifications\/read-all$/,
+  /^\/products\/switch$/,
   /^\/account(?:\/.*)?$/,
 ];
 

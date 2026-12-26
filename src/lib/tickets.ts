@@ -1,3 +1,4 @@
+import { ticketUrl } from './products';
 import type { Env } from '../env';
 import { type Actor, auditStmt, SYSTEM } from './audit';
 import type { Deps, WorkspaceRow } from './context';
@@ -365,7 +366,7 @@ export async function notifyAgent(deps: Deps, ws: Scoped, w: WorkspaceRow, userI
     to: u.email,
     from: fromAddress(deps.env, w),
     subject: `${subject} ${ticketSubject(ticket)}`,
-    text: `${text}\n\n${deps.origin}/tickets/${ticket.number}\n`,
+    text: `${text}\n\n${ticketUrl(deps.origin, ws.workspaceId, ticket.number)}\n`,
     ticketId: ticket.id,
   });
 }
@@ -537,7 +538,7 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
   // Sample data and other system-made tickets are not news for the team chat.
   if (input.actor.type !== 'system') {
     const { notifyChat, ticketLink, chatEscape } = await import('./chat');
-    notifyChat(deps, w, 'created', `:inbox_tray: New ticket ${ticketLink(deps, ticket.number, ticket.subject)} from ${chatEscape(contact.email ?? contact.name ?? 'unknown')} via ${ticket.channel}`);
+    notifyChat(deps, w, 'created', `:inbox_tray: New ticket ${ticketLink(deps, w.id, ticket.number, ticket.subject)} from ${chatEscape(contact.email ?? contact.name ?? 'unknown')} via ${ticket.channel}`);
   }
   let result = ticket;
   try {

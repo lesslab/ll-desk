@@ -65,6 +65,71 @@ function SideLink({ href, icon, label, active, count }: { href: string; icon: Ic
   );
 }
 
+/**
+ * The top of the sidebar. With one product and no right to create more it is
+ * the plain home link; otherwise it opens the product menu. A native popover
+ * gives Esc and click-outside closing without any script.
+ */
+function SidebarBrand({ auth, csrf }: { auth: AuthInfo; csrf: string }) {
+  const mark = (
+    <>
+      <img src="/static/favicon.svg" alt="" width="28" height="28" />
+      <span class="brand-text">
+        <span class="ws-name">{auth.workspace.name}</span>
+        <span class="brand-product">flaredesk</span>
+      </span>
+    </>
+  );
+  if (!auth.products.length && !auth.canCreateProduct) {
+    return (
+      <a class="brand" href="/tickets">
+        {mark}
+      </a>
+    );
+  }
+  // An owner with a single product still sees it listed, above "New product".
+  const products = auth.products.length ? auth.products : [{ id: auth.workspace.id, name: auth.workspace.name, current: true }];
+  return (
+    <>
+      <button type="button" class="ghost brand product-switch" popovertarget="product-menu" title="Switch product">
+        {mark}
+        <Icon name="chevron-down" />
+        <span class="sr-only">Switch product</span>
+      </button>
+      <div id="product-menu" class="product-menu" popover="auto">
+        <div class="side-label">Products</div>
+        <ul>
+          {products.map((p) => (
+            <li>
+              {p.current ? (
+                <span class="product-item current" aria-current="true" title={p.name}>
+                  <Icon name="check" />
+                  <span class="product-name">{p.name}</span>
+                  <span class="sr-only">(current)</span>
+                </span>
+              ) : (
+                <form method="post" action="/products/switch">
+                  <Csrf token={csrf} />
+                  <input type="hidden" name="workspace" value={p.id} />
+                  <button type="submit" class="ghost product-item" title={p.name}>
+                    <span class="product-name">{p.name}</span>
+                  </button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        {auth.canCreateProduct ? (
+          <a class="product-item product-new" href="/products/new">
+            <Icon name="plus" />
+            <span class="product-name">New product</span>
+          </a>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function Sidebar({ auth, csrf, nav, sub }: { auth: AuthInfo; csrf: string; nav: LayoutProps['nav']; sub: TicketNav | undefined }) {
   const tickets = nav === 'tickets';
   const collab = auth.role === 'collaborator';
@@ -72,13 +137,7 @@ function Sidebar({ auth, csrf, nav, sub }: { auth: AuthInfo; csrf: string; nav: 
   return (
     <aside class="sidebar" id="sidebar" aria-label="Sidebar">
       <div class="sidebar-head">
-        <a class="brand" href="/tickets">
-          <img src="/static/favicon.svg" alt="" width="28" height="28" />
-          <span class="brand-text">
-            <span class="ws-name">{auth.workspace.name}</span>
-            <span class="brand-product">flaredesk</span>
-          </span>
-        </a>
+        <SidebarBrand auth={auth} csrf={csrf} />
         <a class="icon-btn sidebar-close" href="#main" data-nav-close>
           <Icon name="x" size={18} />
           <span class="sr-only">Close menu</span>
@@ -200,7 +259,7 @@ export function Layout({ title, csrf, auth, children, live, nav, sub, notice, ti
   return (
     <html lang="en">
       <Head title={title} />
-      <body class="app" hx-headers={JSON.stringify({ 'X-CSRF-Token': csrf })} data-live={live ? '1' : undefined} data-ticket={ticket ? String(ticket) : undefined} data-me={auth.user.id}>
+      <body class="app" hx-headers={JSON.stringify({ 'X-CSRF-Token': csrf, 'X-FD-Workspace': auth.workspace.id })} data-live={live ? '1' : undefined} data-ticket={ticket ? String(ticket) : undefined} data-me={auth.user.id}>
         <a class="skip" href="#main">
           Skip to content
         </a>
@@ -336,7 +395,13 @@ export function PublicLayout({
         <main id="main" class="narrow">
           {children}
         </main>
-        <footer class="muted small center">{t(lang, 'footer.powered')}</footer>
+        <footer class="muted small center">
+          {t(lang, 'footer.powered')} ·{' '}
+          {/* noreferrer: portal URLs are secret links and must not travel to GitHub. */}
+          <a href="https://github.com/lesslab/ll-desk" rel="noreferrer">
+            {t(lang, 'footer.source')}
+          </a>
+        </footer>
       </body>
     </html>
   );

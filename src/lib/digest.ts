@@ -1,3 +1,4 @@
+import { ticketUrl } from './products';
 import type { Deps, WorkspaceRow } from './context';
 import type { Scoped } from './db';
 import { localDate, localParts, parseSchedule } from './hours';
@@ -45,15 +46,15 @@ export async function sendDigests(deps: Deps, ws: Scoped, w: WorkspaceRow, t: nu
       t,
     );
     const open = await ws.first<{ n: number }>("SELECT COUNT(*) AS n FROM tickets WHERE workspace_id = ?1 AND assignee_id = ?2 AND status IN ('new','open','pending','on_hold')", u.id);
-    const lines = mine.map((m) => `${m.overdue ? '⚠ ' : '  '}#${m.number} ${m.subject} [${m.status}]\n    ${deps.origin}/tickets/${m.number}`);
+    const lines = mine.map((m) => `${m.overdue ? '⚠ ' : '  '}#${m.number} ${m.subject} [${m.status}]\n    ${ticketUrl(deps.origin, ws.workspaceId, m.number)}`);
     const text =
       `Good morning ${u.name.split(' ')[0]},\n\n` +
       `Your queue in ${w.name}: ${open?.n ?? 0} open ticket(s).\n` +
       (lines.length ? `\n${lines.join('\n')}\n` : '\nNothing assigned to you. 🎉\n') +
       `\nLast 24 hours: ${totals?.created ?? 0} new, ${totals?.solved ?? 0} solved.` +
       `\nRight now: ${totals?.unassigned ?? 0} unassigned, ${totals?.overdue ?? 0} overdue.\n\n` +
-      `Open your overview: ${deps.origin}/overview\n` +
-      `Turn this email off under Account → Email notifications: ${deps.origin}/account\n`;
+      `Open your overview: ${deps.origin}/overview?ws=${ws.workspaceId}\n` +
+      `Turn this email off under Account → Email notifications: ${deps.origin}/account?ws=${ws.workspaceId}\n`;
     await sendMail(deps.env, ws, {
       to: u.email,
       from: fromAddress(deps.env, w),

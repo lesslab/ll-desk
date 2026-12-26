@@ -1,3 +1,4 @@
+import { ticketUrl } from './products';
 import type { Deps, WorkspaceRow } from './context';
 import { validWebhookUrl } from './webhooks';
 
@@ -53,6 +54,6 @@ export function notifyChat(deps: Deps, w: WorkspaceRow, event: ChatEvent, text: 
   deps.waitUntil(postChat(w.chat_webhook_url!, text));
 }
 
-export function ticketLink(deps: Deps, number: number, subject: string): string {
-  return `<${deps.origin}/tickets/${number}|#${number} ${chatEscape(subject.slice(0, 120))}>`;
+export function ticketLink(deps: Deps, workspaceId: string, number: number, subject: string): string {
+  return `<${ticketUrl(deps.origin, workspaceId, number)}|#${number} ${chatEscape(subject.slice(0, 120))}>`;
 }
