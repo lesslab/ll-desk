@@ -19,7 +19,7 @@ describe('i18n', () => {
 
   it("speaks the visitor's language when we have it", async () => {
     expect(negotiate('de-AT,de;q=0.9,en;q=0.5', 'en')).toBe('de');
-    expect(negotiate('ja,zh;q=0.8', 'fr')).toBe('fr');
+    expect(negotiate('ja,ko;q=0.8', 'fr')).toBe('fr');
     expect(negotiate('en;q=0.2,es;q=0.9', 'de')).toBe('es');
     expect(negotiate(null, 'en')).toBe('en');
     const w = await makeWorkspace();
