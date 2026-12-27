@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import type { AppContext, HonoEnv } from '../lib/context';
 import { MAX_EMAIL_LENGTH } from '../lib/text';
@@ -21,29 +22,24 @@ export const MIN_PASSWORD = 10;
 function SetupPage({ csrf, error, values }: { csrf: string; error?: string; values?: Record<string, string> }) {
   const v = values ?? {};
   return (
-    <Layout title="Set up" csrf={csrf}>
+    <Layout title={tr("Set up")} csrf={csrf}>
       <section class="card narrow">
-        <h1>Welcome to flaredesk</h1>
-        <p class="muted">Create your workspace and the owner account. This page is only available until a workspace exists.</p>
+        <h1>{tr("Welcome to flaredesk")}</h1>
+        <p class="muted">{tr("Create your workspace and the owner account. This page is only available until a workspace exists.")}</p>
         <Flash error={error} />
         <form method="post" action="/setup" class="stack">
           <Csrf token={csrf} />
-          <label>
-            Workspace name <input name="workspace" required value={v['workspace'] ?? ''} />
+          <label>{tr("Workspace name ")}<input name="workspace" required value={v['workspace'] ?? ''} />
           </label>
-          <label>
-            Workspace slug <input name="slug" pattern="[a-z0-9-]+" placeholder="acme" value={v['slug'] ?? ''} />
+          <label>{tr("Workspace slug ")}<input name="slug" pattern="[a-z0-9-]+" placeholder={tr("acme")} value={v['slug'] ?? ''} />
           </label>
-          <label>
-            Your name <input name="name" autocomplete="name" required value={v['name'] ?? ''} />
+          <label>{tr("Your name ")}<input name="name" autocomplete="name" required value={v['name'] ?? ''} />
           </label>
-          <label>
-            Email <input name="email" type="email" autocomplete="email" required value={v['email'] ?? ''} />
+          <label>{tr("Email ")}<input name="email" type="email" autocomplete="email" required value={v['email'] ?? ''} />
           </label>
-          <label>
-            Password <input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
+          <label>{tr("Password ")}<input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
           </label>
-          <button type="submit">Create workspace</button>
+          <button type="submit">{tr("Create workspace")}</button>
         </form>
       </section>
     </Layout>
@@ -81,23 +77,21 @@ auth.post('/setup', async (c) => {
 
 export function LoginPage({ csrf, error, email, providers }: { csrf: string; error?: string | undefined; email?: string; providers: SsoProvider[] }) {
   return (
-    <Layout title="Log in" csrf={csrf}>
+    <Layout title={tr("Log in")} csrf={csrf}>
       <section class="card narrow">
-        <h1>Log in</h1>
+        <h1>{tr("Log in")}</h1>
         <Flash error={error} />
         <SsoLinks providers={providers} />
         <form method="post" action="/login" class="stack">
           <Csrf token={csrf} />
-          <label>
-            Email <input name="email" type="email" autocomplete="username" required value={email ?? ''} />
+          <label>{tr("Email ")}<input name="email" type="email" autocomplete="username" required value={email ?? ''} />
           </label>
-          <label>
-            Password <input name="password" type="password" autocomplete="current-password" required />
+          <label>{tr("Password ")}<input name="password" type="password" autocomplete="current-password" required />
           </label>
-          <button type="submit">Log in</button>
+          <button type="submit">{tr("Log in")}</button>
         </form>
         <p class="small">
-          <a href="/forgot">Forgot your password?</a>
+          <a href="/forgot">{tr("Forgot your password?")}</a>
         </p>
       </section>
     </Layout>
@@ -151,20 +145,19 @@ auth.post('/login', async (c) => {
 
 function TwoFactorPage({ csrf, error }: { csrf: string; error?: string }) {
   return (
-    <Layout title="Two-factor check" csrf={csrf}>
+    <Layout title={tr("Two-factor check")} csrf={csrf}>
       <section class="card narrow">
-        <h1>Two-factor check</h1>
-        <p class="muted">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
+        <h1>{tr("Two-factor check")}</h1>
+        <p class="muted">{tr("Enter the 6-digit code from your authenticator app, or one of your recovery codes.")}</p>
         <Flash error={error} />
         <form method="post" action="/login/2fa" class="stack">
           <Csrf token={csrf} />
-          <label>
-            Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={20} autofocus />
+          <label>{tr("Code ")}<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={20} autofocus />
           </label>
-          <button type="submit">Verify</button>
+          <button type="submit">{tr("Verify")}</button>
         </form>
         <p class="small">
-          <a href="/login">Start over</a>
+          <a href="/login">{tr("Start over")}</a>
         </p>
       </section>
     </Layout>
@@ -231,14 +224,12 @@ export async function findInvite(db: D1Database, token: string): Promise<InviteR
  */
 export function inviteGone(c: AppContext) {
   return c.html(
-    <Layout title="Invite not valid" csrf={c.get('csrf')}>
+    <Layout title={tr("Invite not valid")} csrf={c.get('csrf')}>
       <section class="card narrow error-page">
-        <h1>This invite link is invalid or has expired</h1>
-        <p class="muted">Invites work once and for 7 days. Ask the person who invited you to send a new one.</p>
+        <h1>{tr("This invite link is invalid or has expired")}</h1>
+        <p class="muted">{tr("Invites work once and for 7 days. Ask the person who invited you to send a new one.")}</p>
         <p>
-          <a class="button secondary" href="/login">
-            I already have an account
-          </a>
+          <a class="button secondary" href="/login">{tr("I already have an account")}</a>
         </p>
       </section>
     </Layout>,
@@ -248,23 +239,20 @@ export function inviteGone(c: AppContext) {
 
 export function InvitePage({ csrf, invite, token, error, providers }: { csrf: string; invite: InviteRow; token: string; error?: string; providers: SsoProvider[] }) {
   return (
-    <Layout title="Join workspace" csrf={csrf}>
+    <Layout title={tr("Join workspace")} csrf={csrf}>
       <section class="card narrow">
-        <h1>Join the team</h1>
-        <p class="muted">
-          You were invited as <strong>{invite.role}</strong> ({invite.email}).
+        <h1>{tr("Join the team")}</h1>
+        <p class="muted">{tr("You were invited as ")}<strong>{invite.role}</strong> ({invite.email}).
         </p>
         <Flash error={error} />
         <SsoInviteButtons providers={providers} token={token} csrf={csrf} />
         <form method="post" action={`/invite/${token}`} class="stack">
           <Csrf token={csrf} />
-          <label>
-            Your name <input name="name" autocomplete="name" required />
+          <label>{tr("Your name ")}<input name="name" autocomplete="name" required />
           </label>
-          <label>
-            Password <input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
+          <label>{tr("Password ")}<input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
           </label>
-          <button type="submit">Create account</button>
+          <button type="submit">{tr("Create account")}</button>
         </form>
       </section>
     </Layout>

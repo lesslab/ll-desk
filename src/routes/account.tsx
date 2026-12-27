@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { DIGEST_HOUR } from '../lib/digest';
 import { Hono } from 'hono';
 import { auditStmt } from '../lib/audit';
@@ -41,67 +42,52 @@ function TwoFactorCard({ c, s }: { c: AppContext; s: TwoFactorState }) {
   const csrf = c.get('csrf');
   return (
     <section class="card narrow" id="two-factor">
-      <h2>Two-factor authentication</h2>
+      <h2>{tr("Two-factor authentication")}</h2>
       {s.codes ? (
         <div class="stack">
           <p>
-            <strong>Save these recovery codes now.</strong> Each works once if you lose your authenticator. They won't be shown again.
-          </p>
+            <strong>{tr("Save these recovery codes now.")}</strong>{tr(" Each works once if you lose your authenticator. They won't be shown again.")}</p>
           <code class="secret recovery-codes">{s.codes.join('\n')}</code>
         </div>
       ) : null}
       {s.enabled ? (
         <>
-          <p class="muted small">On. Signing in needs a code from your authenticator app. {s.remaining} recovery codes left.</p>
+          <p class="muted small">{tr("On. Signing in needs a code from your authenticator app. ")}{s.remaining}{tr(" recovery codes left.")}</p>
           <details>
-            <summary class="small">Turn off or make new recovery codes</summary>
+            <summary class="small">{tr("Turn off or make new recovery codes")}</summary>
             <form method="post" action="/account/2fa/recovery" class="stack">
               <Csrf token={csrf} />
-              <label>
-                Password <input name="password" type="password" autocomplete="current-password" required />
+              <label>{tr("Password ")}<input name="password" type="password" autocomplete="current-password" required />
               </label>
-              <button type="submit" class="secondary">
-                Make new recovery codes
-              </button>
+              <button type="submit" class="secondary">{tr("Make new recovery codes")}</button>
             </form>
-            <form method="post" action="/account/2fa/disable" class="stack" data-confirm="Turn off two-factor authentication?">
+            <form method="post" action="/account/2fa/disable" class="stack" data-confirm={tr("Turn off two-factor authentication?")}>
               <Csrf token={csrf} />
-              <label>
-                Password <input name="password" type="password" autocomplete="current-password" required />
+              <label>{tr("Password ")}<input name="password" type="password" autocomplete="current-password" required />
               </label>
-              <label>
-                Code from your app <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={20} />
+              <label>{tr("Code from your app ")}<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={20} />
               </label>
-              <button type="submit" class="danger">
-                Turn off two-factor
-              </button>
+              <button type="submit" class="danger">{tr("Turn off two-factor")}</button>
             </form>
           </details>
         </>
       ) : s.pending ? (
         <form method="post" action="/account/2fa/confirm" class="stack">
           <Csrf token={csrf} />
-          <p class="small">
-            Add this key to your authenticator app (Google Authenticator, 1Password, Authy, …), choosing "enter a setup key", then type the 6-digit code it
-            shows.
-          </p>
+          <p class="small">{tr("Add this key to your authenticator app (Google Authenticator, 1Password, Authy, …), choosing \"enter a setup key\", then type the 6-digit code it shows.")}</p>
           <code class="secret">{s.pending.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
-          <p class="small muted">
-            Or open this link on a phone with an authenticator app: <a href={s.pending.uri}>add to authenticator</a>
+          <p class="small muted">{tr("Or open this link on a phone with an authenticator app: ")}<a href={s.pending.uri}>{tr("add to authenticator")}</a>
           </p>
-          <label>
-            Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={6} />
+          <label>{tr("Code ")}<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength={6} />
           </label>
-          <button type="submit">Turn on two-factor</button>
+          <button type="submit">{tr("Turn on two-factor")}</button>
         </form>
       ) : (
         <form method="post" action="/account/2fa/start" class="stack">
           <Csrf token={csrf} />
-          <p class="muted small">Protect your account with a code from an authenticator app in addition to your password.</p>
+          <p class="muted small">{tr("Protect your account with a code from an authenticator app in addition to your password.")}</p>
           <div>
-            <button type="submit" class="secondary">
-              Set up two-factor
-            </button>
+            <button type="submit" class="secondary">{tr("Set up two-factor")}</button>
           </div>
         </form>
       )}
@@ -132,95 +118,84 @@ function AccountPage({
 }) {
   const auth = c.get('auth');
   return (
-    <Layout title="Your account" csrf={c.get('csrf')} auth={auth}>
-      <h1>Your account</h1>
+    <Layout title={tr("Your account")} csrf={c.get('csrf')} auth={auth}>
+      <h1>{tr("Your account")}</h1>
       <Flash error={error} notice={notice} />
       <section class="card narrow">
-        <h2>Profile</h2>
+        <h2>{tr("Profile")}</h2>
         <form method="post" action="/account" class="stack">
           <Csrf token={c.get('csrf')} />
-          <label>
-            Name <input name="name" required maxlength={100} value={auth.user.name} />
+          <label>{tr("Name ")}<input name="name" required maxlength={100} value={auth.user.name} />
           </label>
-          <label>
-            Email <input value={auth.user.email} disabled />
-            <span class="help">Your sign-in email. Ask an owner to re-invite you to change it.</span>
+          <label>{tr("Email ")}<input value={auth.user.email} disabled />
+            <span class="help">{tr("Your sign-in email. Ask an owner to re-invite you to change it.")}</span>
           </label>
-          <label>
-            Signature
-            <textarea name="signature" rows={3} maxlength={500} placeholder={`${auth.user.name}\n${auth.workspace.name} support`}>
+          <label>{tr("Signature")}<textarea name="signature" rows={3} maxlength={500} placeholder={`${auth.user.name}\n${auth.workspace.name} support`}>
               {signature}
             </textarea>
-            <span class="help">Added to the end of your public replies.</span>
+            <span class="help">{tr("Added to the end of your public replies.")}</span>
           </label>
           <div>
-            <button type="submit">Save profile</button>
+            <button type="submit">{tr("Save profile")}</button>
           </div>
         </form>
       </section>
       <section class="card narrow">
-        <h2>Availability</h2>
+        <h2>{tr("Availability")}</h2>
         <form method="post" action="/account/away" class="stack">
           <Csrf token={c.get('csrf')} />
           <p class="muted small">
-            {auth.user.away ? 'You are away: round-robin groups skip you until you are back.' : 'You are available for round-robin assignment.'}
+            {auth.user.away ? tr('You are away: round-robin groups skip you until you are back.') : tr('You are available for round-robin assignment.')}
           </p>
           <input type="hidden" name="away" value={auth.user.away ? '0' : '1'} />
           <div>
             <button type="submit" class="secondary">
-              {auth.user.away ? "I'm back" : 'Set me as away'}
+              {auth.user.away ? "I'm back" : tr('Set me as away')}
             </button>
           </div>
         </form>
       </section>
       {c.get('auth').actingFrom ? (
         <section class="card narrow">
-          <h2>Sign-in and security</h2>
-          <p class="muted">Password, two-factor and sessions are managed in {c.get('auth').actingFrom}. Switch back to change them.</p>
+          <h2>{tr("Sign-in and security")}</h2>
+          <p class="muted">{tr("Password, two-factor and sessions are managed in ")}{c.get('auth').actingFrom}{tr(". Switch back to change them.")}</p>
         </section>
       ) : (
         <section class="card narrow">
-        <h2>Change password</h2>
+        <h2>{tr("Change password")}</h2>
         <form method="post" action="/account/password" class="stack">
           <Csrf token={c.get('csrf')} />
-          <label>
-            Current password <input name="current" type="password" autocomplete="current-password" required />
+          <label>{tr("Current password ")}<input name="current" type="password" autocomplete="current-password" required />
           </label>
-          <label>
-            New password <input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
-            <span class="help">At least {MIN_PASSWORD} characters. Changing it signs you out everywhere else.</span>
+          <label>{tr("New password ")}<input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
+            <span class="help">{tr("At least ")}{MIN_PASSWORD}{tr(" characters. Changing it signs you out everywhere else.")}</span>
           </label>
           <div>
-            <button type="submit">Change password</button>
+            <button type="submit">{tr("Change password")}</button>
           </div>
         </form>
       </section>
       )}
       <section class="card narrow">
-        <h2>Desktop notifications</h2>
-        <p class="help">Get a system notification for new tickets while flaredesk is open in a background tab (ticket list or a ticket). Set per browser.</p>
+        <h2>{tr("Desktop notifications")}</h2>
+        <p class="help">{tr("Get a system notification for new tickets while flaredesk is open in a background tab (ticket list or a ticket). Set per browser.")}</p>
         <p class="muted small" id="desktop-notify-state" aria-live="polite"></p>
-        <button type="button" class="secondary" data-desktop-notify="1">
-          Turn on desktop notifications
-        </button>
+        <button type="button" class="secondary" data-desktop-notify="1">{tr("Turn on desktop notifications")}</button>
       </section>
       <section class="card narrow">
-        <h2>Email notifications</h2>
+        <h2>{tr("Email notifications")}</h2>
         <form method="post" action="/account/notifications" class="stack">
           <Csrf token={c.get('csrf')} />
-          <p class="help">In-app notifications (the bell) are always on. Choose what also arrives by email:</p>
+          <p class="help">{tr("In-app notifications (the bell) are always on. Choose what also arrives by email:")}</p>
           {EMAIL_KINDS.map(([kind, label]) => (
             <label class="check">
               <input type="checkbox" name="email" value={kind} checked={wantsEmail(emailOff, kind)} /> {label}
             </label>
           ))}
           <label class="check">
-            <input type="checkbox" name="digest" value="1" checked={digest} /> A daily summary of my queue at {DIGEST_HOUR}:00 (workspace time)
-          </label>
+            <input type="checkbox" name="digest" value="1" checked={digest} />{tr(" A daily summary of my queue at ")}{DIGEST_HOUR}{tr(":00 (workspace time)")}</label>
           <div>
-            <button type="submit" class="secondary">
-              Save
-            </button>
+            <button type="submit" class="secondary">{tr("Save")}</button>
           </div>
         </form>
       </section>
@@ -229,15 +204,12 @@ function AccountPage({
       <SsoCard csrf={c.get('csrf')} providers={ssoProviders(c.env)} identities={sso.identities} hasPassword={sso.hasPassword} fresh={sso.fresh} />
       <TwoFactorCard c={c} s={twofa} />
       <section class="card narrow">
-        <h2>Sessions</h2>
-        <p class="muted">
-          You are signed in on {sessions} {sessions === 1 ? 'device' : 'devices'}.
+        <h2>{tr("Sessions")}</h2>
+        <p class="muted">{tr("You are signed in on ")}{sessions} {sessions === 1 ? 'device' : 'devices'}.
         </p>
-        <form method="post" action="/account/sessions/revoke" data-confirm="Sign out all other devices?">
+        <form method="post" action="/account/sessions/revoke" data-confirm={tr("Sign out all other devices?")}>
           <Csrf token={c.get('csrf')} />
-          <button type="submit" class="secondary" disabled={sessions < 2}>
-            Sign out other devices
-          </button>
+          <button type="submit" class="secondary" disabled={sessions < 2}>{tr("Sign out other devices")}</button>
         </form>
       </section>
         </>
@@ -421,19 +393,18 @@ account.post('/account/sessions/revoke', async (c) => {
 
 function ForgotPage({ c, sent, error }: { c: AppContext; sent?: boolean; error?: string }) {
   return (
-    <Layout title="Reset password" csrf={c.get('csrf')}>
+    <Layout title={tr("Reset password")} csrf={c.get('csrf')}>
       <section class="card narrow">
-        <h1>Reset your password</h1>
-        <Flash error={error} notice={sent ? 'If an account exists for that email, a reset link is on its way. It is valid for one hour.' : undefined} />
+        <h1>{tr("Reset your password")}</h1>
+        <Flash error={error} notice={sent ? tr('If an account exists for that email, a reset link is on its way. It is valid for one hour.') : undefined} />
         <form method="post" action="/forgot" class="stack">
           <Csrf token={c.get('csrf')} />
-          <label>
-            Email <input name="email" type="email" autocomplete="username" required />
+          <label>{tr("Email ")}<input name="email" type="email" autocomplete="username" required />
           </label>
-          <button type="submit">Email me a reset link</button>
+          <button type="submit">{tr("Email me a reset link")}</button>
         </form>
         <p class="small">
-          <a href="/login">Back to log in</a>
+          <a href="/login">{tr("Back to log in")}</a>
         </p>
       </section>
     </Layout>
@@ -498,17 +469,16 @@ async function findReset(db: D1Database, token: string): Promise<ResetRow | null
 
 function ResetPage({ c, token, error }: { c: AppContext; token: string; error?: string }) {
   return (
-    <Layout title="Choose a new password" csrf={c.get('csrf')}>
+    <Layout title={tr("Choose a new password")} csrf={c.get('csrf')}>
       <section class="card narrow">
-        <h1>Choose a new password</h1>
+        <h1>{tr("Choose a new password")}</h1>
         <Flash error={error} />
         <form method="post" action={`/reset/${token}`} class="stack">
           <Csrf token={c.get('csrf')} />
-          <label>
-            New password <input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
-            <span class="help">At least {MIN_PASSWORD} characters.</span>
+          <label>{tr("New password ")}<input name="password" type="password" autocomplete="new-password" minlength={MIN_PASSWORD} required />
+            <span class="help">{tr("At least ")}{MIN_PASSWORD}{tr(" characters.")}</span>
           </label>
-          <button type="submit">Set password</button>
+          <button type="submit">{tr("Set password")}</button>
         </form>
       </section>
     </Layout>

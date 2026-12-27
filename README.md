@@ -397,3 +397,10 @@ npm run typecheck   # tsc --noEmit, strict
 
 [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you run a
 modified flaredesk as a network service, you must offer its source to its users.
+
+## Staff interface in Chinese
+
+The back office follows the browser language; the `中` / `EN` link in the sidebar overrides it. English text in the
+views is wrapped in `tr()` and translated in `src/lib/ui-zh.ts`. After merging upstream, run
+`node scripts/ui-i18n-wrap.cjs` (needs typescript 5) and add the new strings. Mail to a customer uses the language
+they wrote in (`tickets.locale`).

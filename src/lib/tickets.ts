@@ -59,6 +59,8 @@ export interface TicketRow {
   snoozed_until?: number | null;
   created_at: number;
   updated_at: number;
+  /** Customer's language, for the mail sent to them. */
+  locale?: string | null;
 }
 
 export interface MessageRow {
@@ -427,6 +429,11 @@ export interface Created {
   contact: ContactRow;
 }
 
+/** `zh` for Han text without Japanese kana, otherwise null. */
+function chineseOrNull(text: string): string | null {
+  return /\p{Script=Han}/u.test(text) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'zh' : null;
+}
+
 export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, input: CreateTicketInput): Promise<Created> {
   const contact = await upsertContact(ws, input.contact);
   const number = await nextTicketNumber(ws);
@@ -439,6 +446,7 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
   const assigneeId = input.assigneeId ?? (groupId ? await nextRoundRobin(ws, groupId) : null);
   const subject = truncate(input.subject.replace(/[\r\n]+/g, ' ').trim() || '(no subject)', MAX_SUBJECT);
   const body = truncate(input.body ?? '', MAX_BODY);
+  const authorIsContact = (input.authorType ?? 'contact') === 'contact';
   const ticket: TicketRow = {
     id: newId(),
     workspace_id: ws.workspaceId,
@@ -460,6 +468,8 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
     created_at: t,
     updated_at: t,
     requester_verified: input.requesterVerified ? 1 : 0,
+    // The web form and portal pass the visitor's language in `w`; elsewhere only Chinese is recognisable.
+    locale: input.channel === 'web' && !input.internal && authorIsContact ? w.locale : chineseOrNull(`${subject} ${body}`),
   };
   const authorType = input.authorType ?? 'contact';
   const message: MessageRow = {
@@ -478,8 +488,8 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
   const stmts = [
     ws.prepare(
       `INSERT INTO tickets (workspace_id, id, number, subject, status, priority, assignee_id, contact_id, channel, external_ref, external_url,
-         first_response_due_at, resolution_due_at, created_at, updated_at, group_id, requester_verified)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14, ?15, ?16)`,
+         first_response_due_at, resolution_due_at, created_at, updated_at, group_id, requester_verified, locale)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14, ?15, ?16, ?17)`,
       ticket.id,
       number,
       subject,
@@ -495,6 +505,7 @@ export async function createTicket(deps: Deps, ws: Scoped, w: WorkspaceRow, inpu
       t,
       groupId,
       input.requesterVerified ? 1 : 0,
+      ticket.locale ?? null,
     ),
     insertMessageStmt(ws, message),
     ...tags.flatMap((tag) => tagStmts(ws, ticket.id, tag)),
@@ -670,7 +681,7 @@ export async function addMessage(deps: Deps, ws: Scoped, w: WorkspaceRow, ticket
         from: fromAddress(deps.env, w),
         replyTo: ticketReplyAddress(deps.env, w, ticket.number),
         subject: ticketSubject(ticket),
-        text: `${body}\n\n--\n${i18n(w.locale, canReplyByMail(deps.env) ? 'mail.reply_footer' : 'mail.reply_footer_noreply', { url: portalUrl(deps.origin, token) })}\n`,
+        text: `${body}\n\n--\n${i18n(ticket.locale || w.locale, canReplyByMail(deps.env) ? 'mail.reply_footer' : 'mail.reply_footer_noreply', { url: portalUrl(deps.origin, token) })}\n`,
         ticketId: ticket.id,
         headers: { 'Message-ID': message.email_message_id!, ...autoHeader, ...thread },
       });
@@ -683,7 +694,7 @@ export async function addMessage(deps: Deps, ws: Scoped, w: WorkspaceRow, ticket
         from: fromAddress(deps.env, w),
         replyTo: ticketReplyAddress(deps.env, w, ticket.number),
         subject: ticketSubject(ticket),
-        text: `${body}\n\n--\n${i18n(w.locale, canReplyByMail(deps.env) ? 'mail.cc_footer' : 'mail.cc_footer_noreply', { number: ticket.number })}\n`,
+        text: `${body}\n\n--\n${i18n(ticket.locale || w.locale, canReplyByMail(deps.env) ? 'mail.cc_footer' : 'mail.cc_footer_noreply', { number: ticket.number })}\n`,
         ticketId: ticket.id,
         headers: { 'Message-ID': message.email_message_id!, ...autoHeader, ...thread },
       });

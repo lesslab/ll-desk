@@ -74,13 +74,13 @@ export async function sendCsatSurvey(deps: Deps, ws: Scoped, w: WorkspaceRow, ti
   await sendMail(deps.env, ws, {
     to: contact.email,
     from: fromAddress(deps.env, w),
-    subject: t(w.locale, 'mail.csat_subject', { number: ticket.number, subject: ticket.subject }),
+    subject: t(ticket.locale || w.locale, 'mail.csat_subject', { number: ticket.number, subject: ticket.subject }),
     text:
-      `${greeting(w.locale, contact.name)}\n\n` +
-      `${t(w.locale, 'mail.csat_body', { number: ticket.number, subject: ticket.subject, workspace: w.name })}\n\n` +
-      `${t(w.locale, 'mail.csat_good')}: ${csatUrl(deps.origin, token, 'good')}\n` +
-      `${t(w.locale, 'mail.csat_bad')}: ${csatUrl(deps.origin, token, 'bad')}\n\n` +
-      `${t(w.locale, 'mail.csat_thanks')}\n`,
+      `${greeting(ticket.locale || w.locale, contact.name)}\n\n` +
+      `${t(ticket.locale || w.locale, 'mail.csat_body', { number: ticket.number, subject: ticket.subject, workspace: w.name })}\n\n` +
+      `${t(ticket.locale || w.locale, 'mail.csat_good')}: ${csatUrl(deps.origin, token, 'good')}\n` +
+      `${t(ticket.locale || w.locale, 'mail.csat_bad')}: ${csatUrl(deps.origin, token, 'bad')}\n\n` +
+      `${t(ticket.locale || w.locale, 'mail.csat_thanks')}\n`,
     ticketId: ticket.id,
     headers: { 'Auto-Submitted': 'auto-generated' },
   });

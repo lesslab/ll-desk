@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { signToken, verifyToken } from '@aswincloud/auth';
@@ -255,7 +256,7 @@ async function finishLogin(c: AppContext, secret: string, id: Identity) {
     found.map(async (f) => ({ id: f.w, name: (await scoped(c.env.DB, f.w).first<{ name: string }>('SELECT name FROM workspaces WHERE workspace_id = ?1'))?.name ?? f.w })),
   );
   return c.html(
-    <Layout title="Choose a workspace" csrf={c.get('csrf')}>
+    <Layout title={tr("Choose a workspace")} csrf={c.get('csrf')}>
       <WorkspacePicker csrf={c.get('csrf')} provider={id.provider} email={id.email} choices={choices} />
     </Layout>,
   );
@@ -438,7 +439,7 @@ async function finishPortal(c: AppContext, provider: SsoProvider, workspaceId: s
   const existing = await ws.first<{ id: string }>('SELECT id FROM contacts WHERE workspace_id = ?1 AND email = ?2', email);
   const contactId = existing?.id ?? (await upsertContact(ws, { email })).id;
   const token = await createPortalToken(ws, contactId);
-  await auditStmt(ws, null, { type: 'contact', id: contactId, name: 'Requester' }, 'portal.sso_login', `${name} (@${domain})${existing ? '' : ', new contact'}`).run();
+  await auditStmt(ws, null, { type: 'contact', id: contactId, name: tr('Requester') }, 'portal.sso_login', `${name} (@${domain})${existing ? '' : ', new contact'}`).run();
   return c.redirect(`/p/${token}`, 303);
 }
 

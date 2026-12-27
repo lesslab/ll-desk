@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:test';
+import { env, SELF } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canReplyByMail, sendMail } from '../src/lib/mailer';
 import { scoped } from '../src/lib/db';
@@ -62,5 +62,21 @@ describe('ses-hub driver', () => {
   it('does not promise replies by mail', () => {
     expect(canReplyByMail({ ...env, EMAIL_DRIVER: 'seshub' } as typeof env)).toBe(false);
     expect(canReplyByMail(env)).toBe(true);
+  });
+});
+
+describe('customer language', () => {
+  it("answers in the customer's language, not the workspace's", async () => {
+    const w = await makeWorkspace();
+    const res = await SELF.fetch(`https://example.com/w/${w.slug}/new`, { headers: { 'Accept-Language': 'zh-CN' } });
+    const csrf = /name="_csrf" value="([^"]+)"/.exec(await res.text())![1]!;
+    const cookie = res.headers.get('set-cookie')!.split(';')[0]!;
+    await SELF.fetch(`https://example.com/w/${w.slug}/new`, {
+      method: 'POST',
+      headers: { 'Accept-Language': 'zh-CN', cookie, origin: 'https://example.com' },
+      body: new URLSearchParams({ _csrf: csrf, email: 'c@example.com', subject: 'help', body: 'help me' }),
+    });
+    const row = await env.DB.prepare('SELECT locale FROM tickets WHERE workspace_id = ?1').bind(w.workspaceId).first<{ locale: string }>();
+    expect(row?.locale).toBe('zh');
   });
 });

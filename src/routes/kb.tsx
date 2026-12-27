@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import { raw } from 'hono/html';
 import { auditStmt } from '../lib/audit';
@@ -67,26 +68,24 @@ export async function publishedCount(ws: Scoped): Promise<number> {
 
 function KbListPage({ auth, csrf, articles, notice }: { auth: AuthInfo; csrf: string; articles: ArticleRow[]; notice?: string | undefined }) {
   return (
-    <Layout title="Knowledge base" csrf={csrf} auth={auth} nav="kb" notice={notice}>
+    <Layout title={tr("Knowledge base")} csrf={csrf} auth={auth} nav="kb" notice={notice}>
       <div class="page-head">
-        <h1>Knowledge base</h1>
+        <h1>{tr("Knowledge base")}</h1>
         <div class="row-tight">
-          <a href={`/w/${auth.workspace.slug}/kb`}>View public site</a>
-          <a class="button" href="/kb/new">
-            New article
-          </a>
+          <a href={`/w/${auth.workspace.slug}/kb`}>{tr("View public site")}</a>
+          <a class="button" href="/kb/new">{tr("New article")}</a>
         </div>
       </div>
       {articles.length ? (
         <table class="list">
           <thead>
             <tr>
-              <th>Title</th>
-              <th class="hide-sm">Category</th>
-              <th>State</th>
-              <th class="hide-sm">Views</th>
-              <th class="hide-sm">Helpful</th>
-              <th class="hide-sm">Updated</th>
+              <th>{tr("Title")}</th>
+              <th class="hide-sm">{tr("Category")}</th>
+              <th>{tr("State")}</th>
+              <th class="hide-sm">{tr("Views")}</th>
+              <th class="hide-sm">{tr("Helpful")}</th>
+              <th class="hide-sm">{tr("Updated")}</th>
             </tr>
           </thead>
           <tbody>
@@ -96,7 +95,7 @@ function KbListPage({ auth, csrf, articles, notice }: { auth: AuthInfo; csrf: st
                   <a href={`/kb/${a.id}/edit`}>{a.title}</a>
                 </td>
                 <td class="hide-sm muted">{a.category ?? '—'}</td>
-                <td>{a.published ? <span class="badge s-solved">Published</span> : <span class="badge">Draft</span>}</td>
+                <td>{a.published ? <span class="badge s-solved">{tr("Published")}</span> : <span class="badge">{tr("Draft")}</span>}</td>
                 <td class="hide-sm muted">{a.views}</td>
                 <td class="hide-sm muted" title={`${a.helpful_yes} yes / ${a.helpful_no} no`}>
                   {a.helpful_yes + a.helpful_no ? `${Math.round((a.helpful_yes / (a.helpful_yes + a.helpful_no)) * 100)}%` : '—'}
@@ -111,12 +110,10 @@ function KbListPage({ auth, csrf, articles, notice }: { auth: AuthInfo; csrf: st
       ) : (
         <div class="empty">
           <p>
-            <strong>No articles yet.</strong>
+            <strong>{tr("No articles yet.")}</strong>
           </p>
-          <p class="muted">Answer common questions once; published articles appear on your public help page and are suggested on the web form.</p>
-          <a class="button" href="/kb/new">
-            Write the first article
-          </a>
+          <p class="muted">{tr("Answer common questions once; published articles appear on your public help page and are suggested on the web form.")}</p>
+          <a class="button" href="/kb/new">{tr("Write the first article")}</a>
         </div>
       )}
     </Layout>
@@ -126,42 +123,33 @@ function KbListPage({ auth, csrf, articles, notice }: { auth: AuthInfo; csrf: st
 function ArticleForm({ auth, csrf, a, error }: { auth: AuthInfo; csrf: string; a: Partial<ArticleRow> & { id?: string }; error?: string | undefined }) {
   const editing = !!a.id;
   return (
-    <Layout title={editing ? `Edit ${a.title}` : 'New article'} csrf={csrf} auth={auth} nav="kb">
-      <h1>{editing ? 'Edit article' : 'New article'}</h1>
+    <Layout title={editing ? `Edit ${a.title}` : tr('New article')} csrf={csrf} auth={auth} nav="kb">
+      <h1>{editing ? tr('Edit article') : tr('New article')}</h1>
       <Flash error={error} />
       <form method="post" action={editing ? `/kb/${a.id}/edit` : '/kb/new'} class="stack card">
         <Csrf token={csrf} />
         <div class="row">
-          <label>
-            Title <input name="title" required maxlength={200} value={a.title ?? ''} />
+          <label>{tr("Title ")}<input name="title" required maxlength={200} value={a.title ?? ''} />
           </label>
-          <label>
-            Category <input name="category" maxlength={60} value={a.category ?? ''} placeholder="Billing" />
+          <label>{tr("Category ")}<input name="category" maxlength={60} value={a.category ?? ''} placeholder={tr("Billing")} />
           </label>
         </div>
-        <label>
-          Body
-          <textarea name="body" rows={16} required maxlength={MAX_ARTICLE}>
+        <label>{tr("Body")}<textarea name="body" rows={16} required maxlength={MAX_ARTICLE}>
             {a.body ?? ''}
           </textarea>
-          <span class="help">
-            Formatting: <code># Heading</code>, <code>- list item</code>, <code>**bold**</code>, <code>`code`</code>, <code>[text](https://…)</code>, and ``` for code blocks.
-          </span>
+          <span class="help">{tr("Formatting: ")}<code>{tr("# Heading")}</code>, <code>{tr("- list item")}</code>, <code>{tr("**bold**")}</code>, <code>{tr("`code`")}</code>, <code>{tr("[text](https://…)")}</code>{tr(", and ``` for code blocks.")}</span>
         </label>
         <label class="check">
-          <input type="checkbox" name="published" value="1" checked={!!a.published} /> Published (visible on the public help page)
-        </label>
+          <input type="checkbox" name="published" value="1" checked={!!a.published} />{tr(" Published (visible on the public help page)")}</label>
         <div class="row-tight">
-          <button type="submit">{editing ? 'Save article' : 'Create article'}</button>
-          {editing && a.published ? <a href={`/w/${auth.workspace.slug}/kb/${a.slug}`}>View</a> : null}
+          <button type="submit">{editing ? tr('Save article') : tr('Create article')}</button>
+          {editing && a.published ? <a href={`/w/${auth.workspace.slug}/kb/${a.slug}`}>{tr("View")}</a> : null}
         </div>
       </form>
       {editing ? (
-        <form method="post" action={`/kb/${a.id}/delete`} data-confirm="Delete this article?">
+        <form method="post" action={`/kb/${a.id}/delete`} data-confirm={tr("Delete this article?")}>
           <Csrf token={csrf} />
-          <button type="submit" class="danger">
-            Delete article
-          </button>
+          <button type="submit" class="danger">{tr("Delete article")}</button>
         </form>
       ) : null}
     </Layout>

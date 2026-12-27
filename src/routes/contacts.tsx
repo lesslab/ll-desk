@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { importContacts, MAX_CONTACT_ROWS } from '../lib/contactimport';
 import { Hono } from 'hono';
 import { containsSql } from '../lib/search';
@@ -31,10 +32,10 @@ interface ContactListRow extends ContactRow {
 function ContactsPage({ auth, csrf, rows, q, page, hasMore, notice, error }: { auth: AuthInfo; csrf: string; rows: ContactListRow[]; q: string; page: number; hasMore: boolean; notice?: string | undefined; error?: string | undefined }) {
   const link = (p: number) => `/contacts?${new URLSearchParams({ ...(q ? { q } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
   return (
-    <Layout title="Contacts" csrf={csrf} auth={auth} nav="contacts" notice={notice}>
+    <Layout title={tr("Contacts")} csrf={csrf} auth={auth} nav="contacts" notice={notice}>
       <div class="page-head">
-        <h1>Contacts</h1>
-        <a href="/contacts/orgs">Organizations</a>
+        <h1>{tr("Contacts")}</h1>
+        <a href="/contacts/orgs">{tr("Organizations")}</a>
       </div>
       {error ? (
         <p class="flash error" role="alert">
@@ -43,22 +44,20 @@ function ContactsPage({ auth, csrf, rows, q, page, hasMore, notice, error }: { a
       ) : null}
       <form method="get" action="/contacts" class="filters" role="search">
         <label class="grow">
-          <span class="sr-only">Search contacts</span>
-          <input type="search" name="q" value={q} placeholder="Search name, email or phone" />
+          <span class="sr-only">{tr("Search contacts")}</span>
+          <input type="search" name="q" value={q} placeholder={tr("Search name, email or phone")} />
         </label>
-        <button type="submit" class="secondary">
-          Search
-        </button>
+        <button type="submit" class="secondary">{tr("Search")}</button>
       </form>
       {rows.length ? (
         <table class="list">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th class="hide-sm">Organization</th>
-              <th>Tickets</th>
-              <th class="hide-sm">Last ticket</th>
+              <th>{tr("Name")}</th>
+              <th>{tr("Email")}</th>
+              <th class="hide-sm">{tr("Organization")}</th>
+              <th>{tr("Tickets")}</th>
+              <th class="hide-sm">{tr("Last ticket")}</th>
             </tr>
           </thead>
           <tbody>
@@ -76,27 +75,23 @@ function ContactsPage({ auth, csrf, rows, q, page, hasMore, notice, error }: { a
           </tbody>
         </table>
       ) : (
-        <div class="empty">{q ? 'No contacts match.' : 'No contacts yet. Requesters appear here when they open a ticket.'}</div>
+        <div class="empty">{q ? tr('No contacts match.') : tr('No contacts yet. Requesters appear here when they open a ticket.')}</div>
       )}
-      <nav class="pager" aria-label="Pagination">
-        {page > 1 ? <a href={link(page - 1)}>← Previous</a> : <span />}
-        <span class="muted">Page {page}</span>
-        {hasMore ? <a href={link(page + 1)}>Next →</a> : <span />}
+      <nav class="pager" aria-label={tr("Pagination")}>
+        {page > 1 ? <a href={link(page - 1)}>{tr("← Previous")}</a> : <span />}
+        <span class="muted">{tr("Page ")}{page}</span>
+        {hasMore ? <a href={link(page + 1)}>{tr("Next →")}</a> : <span />}
       </nav>
       {isAdmin(auth.role) ? (
         <details class="card">
-          <summary>Import contacts from CSV</summary>
+          <summary>{tr("Import contacts from CSV")}</summary>
           <form method="post" action="/contacts/import" enctype="multipart/form-data" class="stack">
             <Csrf token={csrf} />
-            <p class="help">
-              Columns: <code>email</code> (required), <code>name</code>, <code>phone</code>, <code>organization</code> (or <code>company</code>). Up to {MAX_CONTACT_ROWS} rows. Existing
-              contacts only get blanks filled in; unknown organizations are created.
-            </p>
-            <label>
-              CSV file <input type="file" name="file" accept=".csv,text/csv" required />
+            <p class="help">{tr("Columns: ")}<code>{tr("email")}</code>{tr(" (required), ")}<code>{tr("name")}</code>, <code>{tr("phone")}</code>, <code>{tr("organization")}</code>{tr(" (or ")}<code>{tr("company")}</code>{tr("). Up to ")}{MAX_CONTACT_ROWS}{tr(" rows. Existing contacts only get blanks filled in; unknown organizations are created.")}</p>
+            <label>{tr("CSV file ")}<input type="file" name="file" accept=".csv,text/csv" required />
             </label>
             <div>
-              <button type="submit">Import</button>
+              <button type="submit">{tr("Import")}</button>
             </div>
           </form>
         </details>
@@ -155,25 +150,25 @@ contacts.get('/contacts/orgs', async (c) => {
   );
   const error = c.req.query('error');
   return c.html(
-    <Layout title="Organizations" csrf={c.get('csrf')} auth={auth} nav="contacts" notice={c.req.query('saved') ? 'Saved.' : undefined}>
+    <Layout title={tr("Organizations")} csrf={c.get('csrf')} auth={auth} nav="contacts" notice={c.req.query('saved') ? 'Saved.' : undefined}>
       <div class="page-head">
-        <h1>Organizations</h1>
-        <a href="/contacts">People</a>
+        <h1>{tr("Organizations")}</h1>
+        <a href="/contacts">{tr("People")}</a>
       </div>
       {error ? (
         <p class="flash error" role="alert">
-          {error === 'exists' ? 'An organization with that name or domain exists.' : error === 'freemail' ? 'Use a company domain, not a shared mail provider.' : error === 'domain' ? 'Enter a domain like acme.com.' : 'Give the organization a name.'}
+          {error === 'exists' ? tr('An organization with that name or domain exists.') : error === 'freemail' ? tr('Use a company domain, not a shared mail provider.') : error === 'domain' ? tr('Enter a domain like acme.com.') : tr('Give the organization a name.')}
         </p>
       ) : null}
       {rows.length ? (
         <table class="list">
           <thead>
             <tr>
-              <th>Name</th>
-              <th class="hide-sm">Domain</th>
-              <th>People</th>
-              <th>Open tickets</th>
-              <th class="hide-sm">SLA</th>
+              <th>{tr("Name")}</th>
+              <th class="hide-sm">{tr("Domain")}</th>
+              <th>{tr("People")}</th>
+              <th>{tr("Open tickets")}</th>
+              <th class="hide-sm">{tr("SLA")}</th>
             </tr>
           </thead>
           <tbody>
@@ -185,25 +180,23 @@ contacts.get('/contacts/orgs', async (c) => {
                 <td class="hide-sm muted">{o.domain ?? '—'}</td>
                 <td>{o.people}</td>
                 <td>{o.open}</td>
-                <td class="hide-sm">{o.sla_percent ? `⚡ ${o.sla_percent}%` : <span class="muted">standard</span>}</td>
+                <td class="hide-sm">{o.sla_percent ? `⚡ ${o.sla_percent}%` : <span class="muted">{tr("standard")}</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       ) : (
-        <div class="empty">No organizations yet. Add one with its email domain and its people are grouped automatically.</div>
+        <div class="empty">{tr("No organizations yet. Add one with its email domain and its people are grouped automatically.")}</div>
       )}
       <form method="post" action="/contacts/orgs" class="card row">
         <Csrf token={c.get('csrf')} />
-        <label>
-          Name <input name="name" required maxlength={100} placeholder="Acme Inc." />
+        <label>{tr("Name ")}<input name="name" required maxlength={100} placeholder={tr("Acme Inc.")} />
         </label>
-        <label>
-          Email domain <input name="domain" maxlength={100} placeholder="acme.com" />
+        <label>{tr("Email domain ")}<input name="domain" maxlength={100} placeholder={tr("acme.com")} />
         </label>
         <div class="stack">
           <span>&nbsp;</span>
-          <button type="submit">Add organization</button>
+          <button type="submit">{tr("Add organization")}</button>
         </div>
       </form>
     </Layout>,
@@ -237,12 +230,12 @@ contacts.get('/contacts/orgs/:id', async (c) => {
   return c.html(
     <Layout title={org.name} csrf={csrf} auth={c.get('auth')} nav="contacts" notice={c.req.query('saved') ? 'Saved.' : undefined}>
       <p class="small">
-        <a href="/contacts/orgs">← Organizations</a>
+        <a href="/contacts/orgs">{tr("← Organizations")}</a>
       </p>
       <h1>{org.name}</h1>
       <div class="ticket-layout">
         <section class="card">
-          <h2>Tickets</h2>
+          <h2>{tr("Tickets")}</h2>
           {tickets.length ? (
             <ul class="plain">
               {tickets.map((t) => (
@@ -255,40 +248,32 @@ contacts.get('/contacts/orgs/:id', async (c) => {
               ))}
             </ul>
           ) : (
-            <p class="muted">No tickets yet.</p>
+            <p class="muted">{tr("No tickets yet.")}</p>
           )}
         </section>
         <aside>
           <form method="post" action={`/contacts/orgs/${org.id}`} class="card stack">
             <Csrf token={csrf} />
-            <h2>Details</h2>
-            <label>
-              Name <input name="name" required maxlength={100} value={org.name} />
+            <h2>{tr("Details")}</h2>
+            <label>{tr("Name ")}<input name="name" required maxlength={100} value={org.name} />
             </label>
-            <label>
-              Email domain <input value={org.domain ?? ''} disabled />
+            <label>{tr("Email domain ")}<input value={org.domain ?? ''} disabled />
             </label>
-            <label>
-              Notes <textarea name="notes" rows={4} maxlength={2000}>{org.notes ?? ''}</textarea>
+            <label>{tr("Notes ")}<textarea name="notes" rows={4} maxlength={2000}>{org.notes ?? ''}</textarea>
             </label>
-            <label>
-              SLA targets
-              <select name="sla_percent" disabled={!isAdmin(c.get('auth').role)}>
-                <option value="">Standard</option>
+            <label>{tr("SLA targets")}<select name="sla_percent" disabled={!isAdmin(c.get('auth').role)}>
+                <option value="">{tr("Standard")}</option>
                 {ORG_SLA_PERCENTS.map((p) => (
                   <option value={String(p)} selected={org.sla_percent === p}>
-                    {p}% of standard ({p === 25 ? '4×' : p === 50 ? '2×' : '1.33×'} faster)
-                  </option>
+                    {p}{tr("% of standard (")}{p === 25 ? '4×' : p === 50 ? '2×' : '1.33×'}{tr(" faster)")}</option>
                 ))}
               </select>
-              <span class="muted small">Applies to new tickets and priority changes from this organization's people.</span>
+              <span class="muted small">{tr("Applies to new tickets and priority changes from this organization's people.")}</span>
             </label>
-            <button type="submit" class="secondary">
-              Save
-            </button>
+            <button type="submit" class="secondary">{tr("Save")}</button>
           </form>
           <div class="card">
-            <h2>People</h2>
+            <h2>{tr("People")}</h2>
             {people.length ? (
               <ul class="plain">
                 {people.map((p) => (
@@ -298,14 +283,12 @@ contacts.get('/contacts/orgs/:id', async (c) => {
                 ))}
               </ul>
             ) : (
-              <p class="muted small">Nobody yet.</p>
+              <p class="muted small">{tr("Nobody yet.")}</p>
             )}
           </div>
-          <form method="post" action={`/contacts/orgs/${org.id}/delete`} data-confirm="Delete this organization? Its people and tickets stay.">
+          <form method="post" action={`/contacts/orgs/${org.id}/delete`} data-confirm={tr("Delete this organization? Its people and tickets stay.")}>
             <Csrf token={csrf} />
-            <button type="submit" class="link small">
-              Delete organization
-            </button>
+            <button type="submit" class="link small">{tr("Delete organization")}</button>
           </form>
         </aside>
       </div>
@@ -369,13 +352,13 @@ contacts.get('/contacts/:id', async (c) => {
   return c.html(
     <Layout title={contact.name || contact.email || 'Contact'} csrf={csrf} auth={auth} nav="contacts" notice={c.req.query('saved') ? 'Saved.' : undefined}>
       <p class="small">
-        <a href="/contacts">← Contacts</a>
+        <a href="/contacts">{tr("← Contacts")}</a>
       </p>
       <h1>{contact.name || contact.email}</h1>
       <div class="ticket-layout">
         <section>
           <div class="card">
-            <h2>Tickets</h2>
+            <h2>{tr("Tickets")}</h2>
             {tickets.length ? (
               <ul class="plain">
                 {tickets.map((t) => (
@@ -388,33 +371,27 @@ contacts.get('/contacts/:id', async (c) => {
                 ))}
               </ul>
             ) : (
-              <p class="muted">No tickets.</p>
+              <p class="muted">{tr("No tickets.")}</p>
             )}
           </div>
         </section>
         <aside>
           <form method="post" action={`/contacts/${contact.id}`} class="card stack">
             <Csrf token={csrf} />
-            <h2>Details</h2>
-            <label>
-              Name <input name="name" maxlength={200} value={contact.name ?? ''} />
+            <h2>{tr("Details")}</h2>
+            <label>{tr("Name ")}<input name="name" maxlength={200} value={contact.name ?? ''} />
             </label>
-            <label>
-              Email <input value={contact.email ?? ''} disabled />
+            <label>{tr("Email ")}<input value={contact.email ?? ''} disabled />
             </label>
-            <label>
-              Phone <input name="phone" maxlength={50} value={contact.phone ?? ''} />
+            <label>{tr("Phone ")}<input name="phone" maxlength={50} value={contact.phone ?? ''} />
             </label>
-            <label>
-              Internal notes <span class="muted small">(agents only)</span>
+            <label>{tr("Internal notes ")}<span class="muted small">{tr("(agents only)")}</span>
               <textarea name="notes" rows={3} maxlength={2000}>
                 {contact.notes ?? ''}
               </textarea>
             </label>
-            <label>
-              Organization
-              <select name="organization">
-                <option value="">None</option>
+            <label>{tr("Organization")}<select name="organization">
+                <option value="">{tr("None")}</option>
                 {orgs.map((o) => (
                   <option value={o.id} selected={contactOrg === o.id}>
                     {o.name}
@@ -422,43 +399,34 @@ contacts.get('/contacts/:id', async (c) => {
                 ))}
               </select>
             </label>
-            <button type="submit" class="secondary">
-              Save
-            </button>
+            <button type="submit" class="secondary">{tr("Save")}</button>
           </form>
           {isAdmin(auth.role) ? (
-          <form method="post" action={`/contacts/${contact.id}/merge`} class="card stack" data-confirm="Merge into the other contact? Their tickets move there, future replies go to that address, and this contact is removed. This cannot be undone.">
+          <form method="post" action={`/contacts/${contact.id}/merge`} class="card stack" data-confirm={tr("Merge into the other contact? Their tickets move there, future replies go to that address, and this contact is removed. This cannot be undone.")}>
             <Csrf token={csrf} />
-            <h2>Merge</h2>
-            <p class="small muted">Same person, another address? Move this contact's tickets to the other contact and remove this one.</p>
-            <label>
-              Other contact's email <input name="into" type="email" required maxlength={254} />
+            <h2>{tr("Merge")}</h2>
+            <p class="small muted">{tr("Same person, another address? Move this contact's tickets to the other contact and remove this one.")}</p>
+            <label>{tr("Other contact's email ")}<input name="into" type="email" required maxlength={254} />
             </label>
-            <button type="submit" class="secondary">
-              Merge into that contact
-            </button>
+            <button type="submit" class="secondary">{tr("Merge into that contact")}</button>
           </form>
           ) : null}
           <div class="card">
-            <h2>Privacy</h2>
-            <p class="small muted">Requests under GDPR and similar laws.</p>
+            <h2>{tr("Privacy")}</h2>
+            <p class="small muted">{tr("Requests under GDPR and similar laws.")}</p>
             <p>
-              <a class="button secondary" href={`/contacts/${contact.id}/export`}>
-                Export their data (JSON)
-              </a>
+              <a class="button secondary" href={`/contacts/${contact.id}/export`}>{tr("Export their data (JSON)")}</a>
             </p>
             {isAdmin(auth.role) ? (
-              <form method="post" action={`/contacts/${contact.id}/erase`} class="stack" data-confirm="Permanently delete this contact, all their tickets, messages and attachments? This cannot be undone.">
+              <form method="post" action={`/contacts/${contact.id}/erase`} class="stack" data-confirm={tr("Permanently delete this contact, all their tickets, messages and attachments? This cannot be undone.")}>
                 <Csrf token={csrf} />
-                <label>
-                  Type <code>ERASE</code> to confirm <input name="confirm" required pattern="ERASE" autocomplete="off" />
+                <label>{tr("Type ")}<code>{tr("ERASE")}</code>{tr(" to confirm ")}<input name="confirm" required pattern="ERASE" autocomplete="off" />
                 </label>
-                <button type="submit" class="danger">
-                  Erase contact and {tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'}
+                <button type="submit" class="danger">{tr("Erase contact and ")}{tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'}
                 </button>
               </form>
             ) : (
-              <p class="small muted">Only admins can erase contacts.</p>
+              <p class="small muted">{tr("Only admins can erase contacts.")}</p>
             )}
           </div>
         </aside>
