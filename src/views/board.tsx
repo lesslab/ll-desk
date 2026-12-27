@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import type { AuthInfo, Member } from '../lib/context';
 import { filterQuery, type ListRow, type TicketFilter } from '../lib/search';
 import { slaState, STATUSES } from '../lib/tickets';
@@ -30,27 +31,21 @@ export interface BoardColumn {
 export function BoardPage(p: { auth: AuthInfo; csrf: string; columns: BoardColumn[]; f: Required<TicketFilter>; members: Member[]; groups: GroupRow[] }) {
   const listLink = `/tickets?${filterQuery(p.f, { page: 1, status: 'active' })}`;
   return (
-    <Layout title="Board" csrf={p.csrf} auth={p.auth} nav="tickets" sub="board">
+    <Layout title={tr("Board")} csrf={p.csrf} auth={p.auth} nav="tickets" sub="board">
       <div class="page-head">
-        <h1>Board</h1>
+        <h1>{tr("Board")}</h1>
         <div class="row-tight">
           <a class="button secondary" href={listLink}>
-            <Icon name="list" />
-            List view
-          </a>
+            <Icon name="list" />{tr("List view")}</a>
         </div>
       </div>
       <form method="get" action="/tickets/board" class="filters row-tight">
         <label>
-          <span class="sr-only">Assignee</span>
+          <span class="sr-only">{tr("Assignee")}</span>
           <select name="assignee" data-autosubmit="1">
-            <option value="">Anyone</option>
-            <option value="me" selected={p.f.assignee === 'me'}>
-              Me
-            </option>
-            <option value="none" selected={p.f.assignee === 'none'}>
-              Unassigned
-            </option>
+            <option value="">{tr("Anyone")}</option>
+            <option value="me" selected={p.f.assignee === 'me'}>{tr("Me")}</option>
+            <option value="none" selected={p.f.assignee === 'none'}>{tr("Unassigned")}</option>
             {p.members.map((m) => (
               <option value={m.id} selected={p.f.assignee === m.id}>
                 {m.name}
@@ -60,9 +55,9 @@ export function BoardPage(p: { auth: AuthInfo; csrf: string; columns: BoardColum
         </label>
         {p.groups.length ? (
           <label>
-            <span class="sr-only">Group</span>
+            <span class="sr-only">{tr("Group")}</span>
             <select name="group" data-autosubmit="1">
-              <option value="">All groups</option>
+              <option value="">{tr("All groups")}</option>
               {p.groups.map((g) => (
                 <option value={g.id} selected={p.f.group === g.id}>
                   {g.name}
@@ -72,18 +67,16 @@ export function BoardPage(p: { auth: AuthInfo; csrf: string; columns: BoardColum
           </label>
         ) : null}
         <label>
-          <span class="sr-only">Search</span>
-          <input type="search" name="q" value={p.f.q} placeholder="Search…" />
+          <span class="sr-only">{tr("Search")}</span>
+          <input type="search" name="q" value={p.f.q} placeholder={tr("Search…")} />
         </label>
-        <button type="submit" class="secondary">
-          Filter
-        </button>
+        <button type="submit" class="secondary">{tr("Filter")}</button>
       </form>
       <div class="board" data-board>
         {p.columns.map((col) => (
-          <section class="board-col" data-status={col.status} aria-label={col.label}>
+          <section class="board-col" data-status={col.status} aria-label={tr(col.label)}>
             <h2>
-              {col.label} <span class="count">{col.rows.length}{col.more ? '+' : ''}</span>
+              {tr(col.label)} <span class="count">{col.rows.length}{col.more ? '+' : ''}</span>
             </h2>
             <ul class="board-cards">
               {col.rows.map((t) => {
@@ -97,19 +90,19 @@ export function BoardPage(p: { auth: AuthInfo; csrf: string; columns: BoardColum
                       {t.contact_name ?? t.contact_email ?? '—'} · {relTime(t.updated_at)}
                     </div>
                     <div class="board-meta small">
-                      {t.priority === 'urgent' || t.priority === 'high' ? <span class={`badge prio-${t.priority}`}>{t.priority}</span> : null}
-                      {sla.kind === 'overdue' ? <span class="badge danger">overdue</span> : null}
-                      {t.last_author === 'contact' && t.status !== 'solved' ? <span class="badge">waiting on us</span> : null}
+                      {t.priority === 'urgent' || t.priority === 'high' ? <span class={`badge prio-${t.priority}`}>{tr(t.priority)}</span> : null}
+                      {sla.kind === 'overdue' ? <span class="badge danger">{tr("overdue")}</span> : null}
+                      {t.last_author === 'contact' && t.status !== 'solved' ? <span class="badge">{tr("waiting on us")}</span> : null}
                       <span class="assignee">
                         {t.assignee_name ? <Avatar name={t.assignee_name} /> : null}
-                        {t.assignee_name ?? 'Unassigned'}
+                        {t.assignee_name ?? tr('Unassigned')}
                       </span>
                     </div>
                     <form method="post" action={`/tickets/${t.number}/update`} class="board-move">
                       <Csrf token={p.csrf} />
                       <input type="hidden" name="back" value="board" />
                       <label>
-                        <span class="sr-only">Move #{t.number} to</span>
+                        <span class="sr-only">{tr("Move #")}{t.number}{tr(" to")}</span>
                         <select name="status" data-autosubmit="1">
                           {BOARD_COLUMNS.map(([s, label]) => (
                             <option value={s} selected={s === t.status}>
@@ -122,7 +115,7 @@ export function BoardPage(p: { auth: AuthInfo; csrf: string; columns: BoardColum
                   </li>
                 );
               })}
-              {col.rows.length === 0 ? <li class="board-empty muted small">Nothing here</li> : null}
+              {col.rows.length === 0 ? <li class="board-empty muted small">{tr("Nothing here")}</li> : null}
             </ul>
           </section>
         ))}

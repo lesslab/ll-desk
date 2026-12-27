@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import type { HonoEnv } from '../lib/context';
 import { csatSummary } from '../lib/csat';
@@ -56,39 +57,38 @@ home.get('/overview', async (c) => {
   ]);
   const first = auth.user.name.split(' ')[0] ?? auth.user.name;
   return c.html(
-    <Layout title="Overview" csrf={c.get('csrf')} auth={auth} nav="overview">
+    <Layout title={tr("Overview")} csrf={c.get('csrf')} auth={auth} nav="overview">
       <div class="page-head">
-        <h1>Hi {first}</h1>
+        <h1>{tr("Hi ")}{first}</h1>
       </div>
       <section class="stats">
         <a class="stat stat-link" href="/tickets?assignee=me">
-          <div class="stat-label">My open tickets</div>
+          <div class="stat-label">{tr("My open tickets")}</div>
           <div class="stat-value">{counts.mine}</div>
         </a>
         <a class="stat stat-link" href="/tickets?assignee=none">
-          <div class="stat-label">Unassigned</div>
+          <div class="stat-label">{tr("Unassigned")}</div>
           <div class="stat-value">{counts.unassigned}</div>
         </a>
         <a class="stat stat-link" href="/tickets?q=is%3Aoverdue&sort=due&dir=asc">
-          <div class="stat-label">Overdue</div>
+          <div class="stat-label">{tr("Overdue")}</div>
           <div class="stat-value">{counts.overdue}</div>
         </a>
         <div class="stat">
-          <div class="stat-label">Today</div>
+          <div class="stat-label">{tr("Today")}</div>
           <div class="stat-value">{today?.created ?? 0}</div>
-          <div class="stat-hint">created · {today?.solved ?? 0} solved</div>
+          <div class="stat-hint">{tr("created · ")}{today?.solved ?? 0}{tr(" solved")}</div>
         </div>
         <a class="stat stat-link" href="/reports?days=7">
-          <div class="stat-label">CSAT, 7 days</div>
+          <div class="stat-label">{tr("CSAT, 7 days")}</div>
           <div class="stat-value">{csat.score === null ? '—' : `${csat.score}%`}</div>
           <div class="stat-hint">
-            {csat.good} good · {csat.bad} bad
-          </div>
+            {csat.good}{tr(" good · ")}{csat.bad}{tr(" bad")}</div>
         </a>
       </section>
       <div class="report-grid">
         <section class="card">
-          <h2>My queue</h2>
+          <h2>{tr("My queue")}</h2>
           {mine.length ? (
             <ul class="plain queue">
               {mine.map((t) => (
@@ -103,14 +103,14 @@ home.get('/overview', async (c) => {
               ))}
             </ul>
           ) : (
-            <p class="muted">Nothing assigned to you. 🎉</p>
+            <p class="muted">{tr("Nothing assigned to you. 🎉")}</p>
           )}
           <p class="small">
-            <a href="/tickets?assignee=me&sort=due&dir=asc">All my tickets →</a>
+            <a href="/tickets?assignee=me&sort=due&dir=asc">{tr("All my tickets →")}</a>
           </p>
         </section>
         <section class="card">
-          <h2>Notifications</h2>
+          <h2>{tr("Notifications")}</h2>
           {notes.length ? (
             <ul class="plain queue">
               {notes.map((n) => (
@@ -123,9 +123,9 @@ home.get('/overview', async (c) => {
               ))}
             </ul>
           ) : (
-            <p class="muted">You're all caught up.</p>
+            <p class="muted">{tr("You're all caught up.")}</p>
           )}
-          <h3>Following</h3>
+          <h3>{tr("Following")}</h3>
           {following.length ? (
             <ul class="plain">
               {following.map((t) => (
@@ -138,18 +138,18 @@ home.get('/overview', async (c) => {
               ))}
             </ul>
           ) : (
-            <p class="muted small">Follow a ticket (☆ on the ticket page) to see it here.</p>
+            <p class="muted small">{tr("Follow a ticket (☆ on the ticket page) to see it here.")}</p>
           )}
         </section>
         {team.length > 1 ? (
           <section class="card">
-            <h2>Team workload</h2>
+            <h2>{tr("Team workload")}</h2>
             <table class="list">
               <thead>
                 <tr>
-                  <th>Agent</th>
-                  <th>Open</th>
-                  <th>Overdue</th>
+                  <th>{tr("Agent")}</th>
+                  <th>{tr("Open")}</th>
+                  <th>{tr("Overdue")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,7 +160,7 @@ home.get('/overview', async (c) => {
                         <Avatar name={m.name} />
                         {m.name}
                       </a>
-                      {m.away ? <span class="badge">away</span> : null}
+                      {m.away ? <span class="badge">{tr("away")}</span> : null}
                     </td>
                     <td>{m.open}</td>
                     <td>{m.overdue ? <span class="badge danger">{m.overdue}</span> : '0'}</td>
@@ -169,7 +169,7 @@ home.get('/overview', async (c) => {
               </tbody>
             </table>
             <p class="small">
-              <a href="/tickets?assignee=none">{counts.unassigned} unassigned →</a>
+              <a href="/tickets?assignee=none">{counts.unassigned}{tr(" unassigned →")}</a>
             </p>
           </section>
         ) : null}

@@ -47,6 +47,11 @@ export function redactLinks(text: string): string {
   return text.replace(/https?:\/\/\S+/g, '[link removed from the stored copy]');
 }
 
+/** ses-hub only sends: it takes no Reply-To and nothing routes answers back here. */
+export function canReplyByMail(env: Env): boolean {
+  return driverName(env) !== 'seshub';
+}
+
 /** Body as an admin may see it in the outbox: credentials only for their own mail. */
 export function outboxBodyFor(row: { body_text: string; headers: string | null; to_addr: string }, viewerEmail: string): string {
   let sensitive = false;
@@ -58,11 +63,11 @@ export function outboxBodyFor(row: { body_text: string; headers: string | null; 
   return sensitive && row.to_addr.toLowerCase() !== viewerEmail.toLowerCase() ? redactLinks(row.body_text) : row.body_text;
 }
 
-export type DriverName = 'log' | 'resend' | 'cloudflare';
+export type DriverName = 'log' | 'resend' | 'cloudflare' | 'seshub';
 
 export function driverName(env: Env): DriverName {
   const d = (env.EMAIL_DRIVER ?? 'log').toLowerCase();
-  return d === 'resend' || d === 'cloudflare' ? d : 'log';
+  return d === 'resend' || d === 'cloudflare' || d === 'seshub' ? d : 'log';
 }
 
 export async function sendMail(env: Env, ws: Scoped, mail: OutboundMail): Promise<{ status: string; error?: string }> {
@@ -77,6 +82,9 @@ export async function sendMail(env: Env, ws: Scoped, mail: OutboundMail): Promis
       status = 'sent';
     } else if (driver === 'cloudflare') {
       await sendCloudflare(env, mail, headers);
+      status = 'sent';
+    } else if (driver === 'seshub') {
+      await sendSesHub(env, mail);
       status = 'sent';
     }
   } catch (e) {
@@ -113,6 +121,28 @@ async function sendResend(env: Env, mail: OutboundMail, headers: Record<string, 
     body: JSON.stringify({ from: mail.from, to: [mail.to], subject: mail.subject, text: mail.text, html: emailHtml(mail.text), headers: rest, reply_to: replyTo }),
   });
   if (!res.ok) throw new Error(`resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+}
+
+// A mail service of our own, a Worker in front of Amazon SES, behind a
+// Cloudflare Access service token and a shared key.
+async function sendSesHub(env: Env, mail: OutboundMail): Promise<void> {
+  const need = (['SES_HUB_URL', 'SES_HUB_KEY', 'CF_ACCESS_CLIENT_ID', 'CF_ACCESS_CLIENT_SECRET'] as const).filter((n) => !env[n]?.trim());
+  if (need.length) throw new Error(`${need.join(', ')} not set`);
+  const res = await fetch(env.SES_HUB_URL!.trim(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Hub-Key': env.SES_HUB_KEY!.trim(),
+      'CF-Access-Client-Id': env.CF_ACCESS_CLIENT_ID!.trim(),
+      'CF-Access-Client-Secret': env.CF_ACCESS_CLIENT_SECRET!.trim(),
+    },
+    body: JSON.stringify({ from: clean(mail.from), to: mail.to, subject: clean(mail.subject), body: emailHtml(mail.text), attachments: [] }),
+    // Access answers a bad token with a redirect to its login page: not a success.
+    redirect: 'manual',
+    signal: AbortSignal.timeout(15_000),
+  });
+  const data = res.ok ? ((await res.json().catch(() => null)) as { data?: { messageId?: string } } | null) : null;
+  if (!data?.data?.messageId) throw new Error(`ses-hub ${res.status}`);
 }
 
 async function sendCloudflare(env: Env, mail: OutboundMail, headers: Record<string, string>): Promise<void> {

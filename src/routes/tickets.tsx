@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import { addTime, listTime, parseDuration } from '../lib/timetrack';
 import { BOARD_COLUMNS, BoardPage } from '../views/board';
@@ -346,7 +347,7 @@ tickets.get('/tickets/:n{[0-9]+}', async (c) => {
     : c.req.query('snoozed')
     ? 'Snoozed. The ticket comes back on its own, or earlier if the requester replies.'
     : c.req.query('sent')
-    ? 'Reply sent.'
+    ? tr('Reply sent.')
     : c.req.query('noted')
       ? 'Note added.'
       : merged && /^\d{1,9}$/.test(merged)
@@ -543,7 +544,7 @@ tickets.post('/tickets/:n{[0-9]+}/suggest', async (c) => {
   const { suggestReply } = await import('../lib/ai');
   const text = await suggestReply(c.env.AI, {
     subject: ticket.subject,
-    thread: msgs.reverse().map((m) => ({ from: m.author_type === 'contact' ? 'Customer' : 'Agent', text: m.body_text })),
+    thread: msgs.reverse().map((m) => ({ from: m.author_type === 'contact' ? 'Customer' : tr('Agent'), text: m.body_text })),
     articles: articles.map((a) => ({ title: a.title, body: a.body })),
     workspace: auth.workspace.name,
     locale: auth.workspace.locale,

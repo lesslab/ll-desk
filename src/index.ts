@@ -1,3 +1,5 @@
+import { getCookie, setCookie } from 'hono/cookie';
+import { pickUiLang, UI_LANG_COOKIE, withUiLang } from './lib/uilang';
 import { Hono, type Context } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ErrorPage } from './views/errors';
@@ -80,6 +82,13 @@ app.use(
     permissionsPolicy: { camera: [], microphone: [], geolocation: [], payment: [], usb: [] },
   }),
 );
+app.use('*', (c, next) => withUiLang(pickUiLang(getCookie(c, UI_LANG_COOKIE), c.req.header('Accept-Language')), next));
+app.get('/ui-lang', (c) => {
+  setCookie(c, UI_LANG_COOKIE, c.req.query('to') === 'zh' ? 'zh' : 'en', { path: '/', maxAge: 31536000, sameSite: 'Lax', secure: new URL(c.req.url).protocol === 'https:' });
+  // Back to the page the link was on, but never off this site.
+  const from = URL.parse(c.req.header('Referer') ?? '');
+  return c.redirect(from && from.origin === new URL(c.req.url).origin ? from.pathname + from.search : '/', 303);
+});
 app.use('*', loadSession);
 app.use('*', collaboratorGuard);
 app.use('*', actingGuard);

@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import type { HonoEnv } from '../lib/context';
 import { now } from '../lib/db';
@@ -15,15 +16,13 @@ notifications.get('/notifications', async (c) => {
   const auth = c.get('auth');
   const rows = await listNotifications(c.get('ws'), auth.user.id, 100);
   return c.html(
-    <Layout title="Notifications" csrf={c.get('csrf')} auth={auth} nav="notifications">
+    <Layout title={tr("Notifications")} csrf={c.get('csrf')} auth={auth} nav="notifications">
       <div class="page-head">
-        <h1>Notifications</h1>
+        <h1>{tr("Notifications")}</h1>
         {auth.unread ? (
           <form method="post" action="/notifications/read-all" class="inline">
             <Csrf token={c.get('csrf')} />
-            <button type="submit" class="secondary">
-              Mark all as read
-            </button>
+            <button type="submit" class="secondary">{tr("Mark all as read")}</button>
           </form>
         ) : null}
       </div>
@@ -38,7 +37,7 @@ notifications.get('/notifications', async (c) => {
                 {n.ticket_number ? <a href={`/notifications/${n.id}`}>{n.text}</a> : <span>{n.text}</span>}
                 <div class="muted small">
                   <Time ms={n.created_at} />
-                  {n.read_at ? null : <span class="sr-only"> (unread)</span>}
+                  {n.read_at ? null : <span class="sr-only">{tr(" (unread)")}</span>}
                 </div>
               </div>
             </li>
@@ -47,9 +46,9 @@ notifications.get('/notifications', async (c) => {
       ) : (
         <div class="empty">
           <p>
-            <strong>You're all caught up.</strong>
+            <strong>{tr("You're all caught up.")}</strong>
           </p>
-          <p class="muted">Assignments, requester replies on your tickets, @mentions in notes and SLA breaches show up here.</p>
+          <p class="muted">{tr("Assignments, requester replies on your tickets, @mentions in notes and SLA breaches show up here.")}</p>
         </div>
       )}
     </Layout>,

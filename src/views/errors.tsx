@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import type { AuthInfo } from '../lib/context';
 import { Layout } from './layout';
 
@@ -11,7 +12,7 @@ export function ErrorPage({ status, title, message, auth, csrf }: { status: numb
         <p class="muted">{message}</p>
         <p>
           <a class="button" href={auth ? '/tickets' : '/'}>
-            {auth ? 'Back to tickets' : 'Go to start page'}
+            {auth ? tr('Back to tickets') : tr('Go to start page')}
           </a>
         </p>
       </section>

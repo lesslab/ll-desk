@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { raw } from 'hono/html';
 import { PROVIDER_LABEL, type SsoProvider } from '../lib/sso';
 import { Csrf, Time } from './layout';
@@ -62,14 +63,12 @@ export function SsoInviteButtons({ providers, token, csrf }: { providers: SsoPro
           <form method="post" action={`/invite/${token}/sso/${p}`}>
             <Csrf token={csrf} />
             <button type="submit" class="secondary sso-btn">
-              <ProviderLogo provider={p} /> Accept with {PROVIDER_LABEL[p]}
+              <ProviderLogo provider={p} />{tr(" Accept with ")}{PROVIDER_LABEL[p]}
             </button>
           </form>
         ))}
       </div>
-      <p class="sso-divider" role="separator">
-        or choose a password
-      </p>
+      <p class="sso-divider" role="separator">{tr("or choose a password")}</p>
     </>
   );
 }
@@ -104,7 +103,7 @@ export function SsoCard({
   const linkable = providers.filter((p) => !identities.some((i) => i.provider === p));
   return (
     <section class="card narrow" id="sso">
-      <h2>Sign in with Google or Microsoft</h2>
+      <h2>{tr("Sign in with Google or Microsoft")}</h2>
       {identities.length ? (
         <ul class="sso-list">
           {identities.map((i) => (
@@ -112,44 +111,39 @@ export function SsoCard({
               <ProviderLogo provider={i.provider} />
               <span class="sso-ident">
                 <strong>{PROVIDER_LABEL[i.provider]}</strong> {i.email}
-                <span class="muted small">
-                  Linked <Time ms={i.created_at} /> · {i.last_used_at ? <>last used <Time ms={i.last_used_at} rel /></> : 'never used'}
+                <span class="muted small">{tr("Linked ")}<Time ms={i.created_at} /> · {i.last_used_at ? <>{tr("last used ")}<Time ms={i.last_used_at} rel /></> : 'never used'}
                 </span>
               </span>
               <form method="post" action={`/account/sso/${i.id}/unlink`} data-confirm={`Stop signing in with this ${PROVIDER_LABEL[i.provider]} account?`}>
                 <Csrf token={csrf} />
-                <button type="submit" class="danger small-btn" disabled={lastMethod} title={lastMethod ? 'Set a password first: this is your only way to sign in.' : undefined}>
-                  Unlink
-                </button>
+                <button type="submit" class="danger small-btn" disabled={lastMethod} title={lastMethod ? tr('Set a password first: this is your only way to sign in.') : undefined}>{tr("Unlink")}</button>
               </form>
             </li>
           ))}
         </ul>
       ) : (
-        <p class="muted small">No accounts linked. Link one to sign in without your password.</p>
+        <p class="muted small">{tr("No accounts linked. Link one to sign in without your password.")}</p>
       )}
       {lastMethod ? (
-        <p class="help">
-          You have no password yet, so this is your only way to sign in. To unlink it, first set a password with <a href="/forgot">Forgot your password?</a>
+        <p class="help">{tr("You have no password yet, so this is your only way to sign in. To unlink it, first set a password with ")}<a href="/forgot">{tr("Forgot your password?")}</a>
         </p>
       ) : null}
       {linkable.length ? (
         <form method="post" action="/account/sso/link" class="stack">
           <Csrf token={csrf} />
           {fresh ? (
-            <p class="help">You signed in recently, so no password is needed. A linked account can sign in as you; two-factor still applies.</p>
+            <p class="help">{tr("You signed in recently, so no password is needed. A linked account can sign in as you; two-factor still applies.")}</p>
           ) : hasPassword ? (
-            <label>
-              Current password <input name="password" type="password" autocomplete="current-password" required />
-              <span class="help">A linked account can sign in as you, so confirm it's you first, or sign out and sign in again. Two-factor still applies.</span>
+            <label>{tr("Current password ")}<input name="password" type="password" autocomplete="current-password" required />
+              <span class="help">{tr("A linked account can sign in as you, so confirm it's you first, or sign out and sign in again. Two-factor still applies.")}</span>
             </label>
           ) : (
-            <p class="help">For your security, sign out and sign in again, then link within 15 minutes. Two-factor still applies.</p>
+            <p class="help">{tr("For your security, sign out and sign in again, then link within 15 minutes. Two-factor still applies.")}</p>
           )}
           <div class="row-tight">
             {linkable.map((p) => (
               <button type="submit" name="provider" value={p} class="secondary">
-                <ProviderLogo provider={p} /> Link {PROVIDER_LABEL[p]}
+                <ProviderLogo provider={p} />{tr(" Link ")}{PROVIDER_LABEL[p]}
               </button>
             ))}
           </div>
@@ -166,11 +160,11 @@ export function SsoCard({
 export function SsoContinue({ provider, location }: { provider: SsoProvider; location: string }) {
   return (
     <section class="card narrow">
-      <h1>Continuing to {PROVIDER_LABEL[provider]}…</h1>
-      <p class="muted">You'll be taken to {PROVIDER_LABEL[provider]} to sign in.</p>
+      <h1>{tr("Continuing to ")}{PROVIDER_LABEL[provider]}…</h1>
+      <p class="muted">{tr("You'll be taken to ")}{PROVIDER_LABEL[provider]}{tr(" to sign in.")}</p>
       <p>
         <a class="button sso-btn" href={location} data-sso-location={location}>
-          <ProviderLogo provider={provider} /> Continue to {PROVIDER_LABEL[provider]}
+          <ProviderLogo provider={provider} />{tr(" Continue to ")}{PROVIDER_LABEL[provider]}
         </a>
       </p>
     </section>
@@ -180,10 +174,9 @@ export function SsoContinue({ provider, location }: { provider: SsoProvider; loc
 export function WorkspacePicker({ csrf, provider, email, choices }: { csrf: string; provider: SsoProvider; email: string; choices: { id: string; name: string }[] }) {
   return (
     <section class="card narrow">
-      <h1>Choose a workspace</h1>
+      <h1>{tr("Choose a workspace")}</h1>
       <p class="muted">
-        {email} ({PROVIDER_LABEL[provider]}) belongs to several workspaces.
-      </p>
+        {email} ({PROVIDER_LABEL[provider]}{tr(") belongs to several workspaces.")}</p>
       <form method="post" action="/auth/sso/pick" class="stack sso-buttons">
         <input type="hidden" name="_csrf" value={csrf} />
         {choices.map((w) => (
@@ -193,7 +186,7 @@ export function WorkspacePicker({ csrf, provider, email, choices }: { csrf: stri
         ))}
       </form>
       <p class="small">
-        <a href="/login">Start over</a>
+        <a href="/login">{tr("Start over")}</a>
       </p>
     </section>
   );

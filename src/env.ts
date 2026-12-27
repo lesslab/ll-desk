@@ -14,6 +14,11 @@ export interface Env {
   // Public base URL used in emails sent outside a request (cron, inbound mail).
   PUBLIC_URL?: string;
   RESEND_API_KEY?: string;
+  // EMAIL_DRIVER=seshub
+  SES_HUB_URL?: string;
+  SES_HUB_KEY?: string;
+  CF_ACCESS_CLIENT_ID?: string;
+  CF_ACCESS_CLIENT_SECRET?: string;
   // Single sign-on, broker mode (takes precedence when both are set).
   AUTH_BROKER_URL?: string;
   AUTH_BROKER_SITE?: string;

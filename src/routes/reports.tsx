@@ -1,3 +1,4 @@
+import { tr } from '../lib/uilang';
 import { Hono } from 'hono';
 import type { AuthInfo, HonoEnv } from '../lib/context';
 import { buildReport, fmtDuration, PERIODS, previousPeriod, ticketsCsv, trend, type PeriodSummary, type Report } from '../lib/reports';
@@ -28,7 +29,7 @@ function Stat({ label, value, hint, delta, good }: { label: string; value: strin
       <div class="stat-value">{value}</div>
       {delta ? (
         <div class={`stat-trend ${tone}`}>
-          {delta.dir === 'up' ? '▲' : delta.dir === 'down' ? '▼' : '•'} {delta.text} <span class="muted">vs previous period</span>
+          {delta.dir === 'up' ? '▲' : delta.dir === 'down' ? '▼' : '•'} {delta.text} <span class="muted">{tr("vs previous period")}</span>
         </div>
       ) : null}
       {hint ? <div class="stat-hint">{hint}</div> : null}
@@ -59,17 +60,17 @@ function VolumeChart({ r }: { r: Report }) {
       </svg>
       <div class="chart-axis small muted">
         <span>{r.byDay[0]?.day}</span>
-        <span>max {max}/day</span>
+        <span>{tr("max ")}{max}{tr("/day")}</span>
         <span>{r.byDay[r.byDay.length - 1]?.day}</span>
       </div>
       <details class="small">
-        <summary>Show as table</summary>
+        <summary>{tr("Show as table")}</summary>
         <table class="list">
           <thead>
             <tr>
-              <th>Day (UTC)</th>
-              <th>Created</th>
-              <th>Solved</th>
+              <th>{tr("Day (UTC)")}</th>
+              <th>{tr("Created")}</th>
+              <th>{tr("Solved")}</th>
             </tr>
           </thead>
           <tbody>
@@ -123,15 +124,14 @@ function Heatmap({ r }: { r: Report }) {
           </g>
         ))}
       </svg>
-      <div class="heat-legend small muted" aria-hidden="true">
-        fewer {[1, 2, 3, 4, 5].map((i) => <span class={`heat-swatch h${i}`}></span>)} more · {r.heatTz}
+      <div class="heat-legend small muted" aria-hidden="true">{tr("fewer ")}{[1, 2, 3, 4, 5].map((i) => <span class={`heat-swatch h${i}`}></span>)}{tr(" more · ")}{r.heatTz}
       </div>
       <details class="small">
-        <summary>Show as table</summary>
+        <summary>{tr("Show as table")}</summary>
         <table class="list">
           <thead>
             <tr>
-              <th>Day</th>
+              <th>{tr("Day")}</th>
               {Array.from({ length: 24 }, (_, h) => (
                 <th>{h}</th>
               ))}
@@ -156,24 +156,23 @@ function Heatmap({ r }: { r: Report }) {
 function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; csrf: string; r: Report; prev: PeriodSummary; groups: GroupRow[]; group: string }) {
   const q = (days: number) => `/reports?days=${days}${group ? `&group=${group}` : ''}`;
   return (
-    <Layout title="Reports" csrf={csrf} auth={auth} nav="reports">
+    <Layout title={tr("Reports")} csrf={csrf} auth={auth} nav="reports">
       <div class="page-head">
-        <h1>Reports</h1>
+        <h1>{tr("Reports")}</h1>
         <div class="row-tight">
-          <nav class="quick" aria-label="Period">
+          <nav class="quick" aria-label={tr("Period")}>
             {PERIODS.map((d) => (
               <a href={q(d)} class={r.days === d ? 'active' : ''} aria-current={r.days === d ? 'page' : undefined}>
-                {d} days
-              </a>
+                {d}{tr(" days")}</a>
             ))}
           </nav>
           {groups.length ? (
             <form method="get" action="/reports" class="inline">
               <input type="hidden" name="days" value={String(r.days)} />
               <label>
-                <span class="sr-only">Group</span>
+                <span class="sr-only">{tr("Group")}</span>
                 <select name="group" data-autosubmit="1">
-                  <option value="">All groups</option>
+                  <option value="">{tr("All groups")}</option>
                   {groups.map((g) => (
                     <option value={g.id} selected={g.id === group}>
                       {g.name}
@@ -182,46 +181,42 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
                 </select>
               </label>
               <noscript>
-                <button type="submit" class="secondary">
-                  Apply
-                </button>
+                <button type="submit" class="secondary">{tr("Apply")}</button>
               </noscript>
             </form>
           ) : null}
-          <a class="button secondary" href={`/reports/tickets.csv?days=${r.days}${group ? `&group=${group}` : ''}`} download>
-            Export CSV
-          </a>
+          <a class="button secondary" href={`/reports/tickets.csv?days=${r.days}${group ? `&group=${group}` : ''}`} download>{tr("Export CSV")}</a>
         </div>
       </div>
       <section class="stats">
-        <Stat label="Created" value={String(r.created)} delta={trend(r.created, prev.created)} />
-        <Stat label="Solved" value={String(r.solved)} delta={trend(r.solved, prev.solved)} good="up" />
-        <Stat label="Open backlog" value={String(r.backlog)} hint="right now" />
-        <Stat label="First response" value={fmtDuration(r.firstResponse.medianMin)} hint={`median · avg ${fmtDuration(r.firstResponse.avgMin)}`} delta={trend(r.firstResponse.medianMin, prev.frMedian)} good="down" />
-        <Stat label="Resolution" value={fmtDuration(r.resolution.medianMin)} hint={`median · avg ${fmtDuration(r.resolution.avgMin)}`} delta={trend(r.resolution.medianMin, prev.resMedian)} good="down" />
-        <Stat label="SLA met" value={pct(r.slaFirstResponse)} hint={`first response · resolution ${pct(r.slaResolution)}`} />
-        <Stat label="CSAT" value={pct(r.csat.score)} hint={`${r.csat.good} good · ${r.csat.bad} bad · ${r.csat.sent} sent`} />
+        <Stat label={tr("Created")} value={String(r.created)} delta={trend(r.created, prev.created)} />
+        <Stat label={tr("Solved")} value={String(r.solved)} delta={trend(r.solved, prev.solved)} good="up" />
+        <Stat label={tr("Open backlog")} value={String(r.backlog)} hint={tr("right now")} />
+        <Stat label={tr("First response")} value={fmtDuration(r.firstResponse.medianMin)} hint={`${tr('median · avg')} ${fmtDuration(r.firstResponse.avgMin)}`} delta={trend(r.firstResponse.medianMin, prev.frMedian)} good="down" />
+        <Stat label={tr("Resolution")} value={fmtDuration(r.resolution.medianMin)} hint={`${tr('median · avg')} ${fmtDuration(r.resolution.avgMin)}`} delta={trend(r.resolution.medianMin, prev.resMedian)} good="down" />
+        <Stat label={tr("SLA met")} value={pct(r.slaFirstResponse)} hint={`${tr('first response · resolution')} ${pct(r.slaResolution)}`} />
+        <Stat label={tr("CSAT")} value={pct(r.csat.score)} hint={`${r.csat.good} ${tr('positive')} · ${r.csat.bad} ${tr('negative')} · ${r.csat.sent} ${tr('sent')}`} />
       </section>
       <section class="card">
-        <h2>Tickets created per day</h2>
+        <h2>{tr("Tickets created per day")}</h2>
         <VolumeChart r={r} />
       </section>
       <section class="card">
-        <h2>When tickets arrive</h2>
+        <h2>{tr("When tickets arrive")}</h2>
         <Heatmap r={r} />
       </section>
       <div class="report-grid">
         <section class="card">
-          <h2>By agent</h2>
+          <h2>{tr("By agent")}</h2>
           <table class="list">
             <thead>
               <tr>
-                <th>Agent</th>
-                <th>Assigned</th>
-                <th>Solved</th>
-                <th>1st response</th>
-                <th>CSAT</th>
-                <th>Time logged</th>
+                <th>{tr("Agent")}</th>
+                <th>{tr("Assigned")}</th>
+                <th>{tr("Solved")}</th>
+                <th>{tr("1st response")}</th>
+                <th>{tr("CSAT")}</th>
+                <th>{tr("Time logged")}</th>
               </tr>
             </thead>
             <tbody>
@@ -240,13 +235,13 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
         </section>
         {r.orgs.length ? (
           <section class="card">
-            <h2>Top organizations</h2>
+            <h2>{tr("Top organizations")}</h2>
             <table class="list">
               <thead>
                 <tr>
-                  <th>Organization</th>
-                  <th>Created</th>
-                  <th>Still open</th>
+                  <th>{tr("Organization")}</th>
+                  <th>{tr("Created")}</th>
+                  <th>{tr("Still open")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,14 +259,14 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
           </section>
         ) : null}
         <section class="card">
-          <h2>By tag</h2>
+          <h2>{tr("By tag")}</h2>
           {r.tags.length ? (
             <table class="list">
               <thead>
                 <tr>
-                  <th>Tag</th>
-                  <th>Created</th>
-                  <th>Solved</th>
+                  <th>{tr("Tag")}</th>
+                  <th>{tr("Created")}</th>
+                  <th>{tr("Solved")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,9 +282,9 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
               </tbody>
             </table>
           ) : (
-            <p class="muted">No tagged tickets in this period.</p>
+            <p class="muted">{tr("No tagged tickets in this period.")}</p>
           )}
-          <h3>By channel</h3>
+          <h3>{tr("By channel")}</h3>
           {r.byChannel.length ? (
             <ul class="plain">
               {r.byChannel.map((c) => (
@@ -299,12 +294,12 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
               ))}
             </ul>
           ) : (
-            <p class="muted small">No tickets in this period.</p>
+            <p class="muted small">{tr("No tickets in this period.")}</p>
           )}
         </section>
       </div>
       <section class="card">
-        <h2>Recent CSAT comments</h2>
+        <h2>{tr("Recent CSAT comments")}</h2>
         {r.csatComments.length ? (
           <ul class="plain">
             {r.csatComments.map((c) => (
@@ -314,7 +309,7 @@ function ReportsPage({ auth, csrf, r, prev, groups, group }: { auth: AuthInfo; c
             ))}
           </ul>
         ) : (
-          <p class="muted">No comments yet. Surveys are sent when tickets are solved (Settings → General).</p>
+          <p class="muted">{tr("No comments yet. Surveys are sent when tickets are solved (Settings → General).")}</p>
         )}
       </section>
     </Layout>

@@ -3,16 +3,17 @@
 // scripts, so everything lives here.
 (function () {
   'use strict';
+var zh = document.documentElement.lang === 'zh-CN';
 
   // "5m ago", "3h ago", "2d ago", then a short date: lists stay scannable and
   // the full local date is one hover away.
   function relative(d) {
     var s = Math.round((Date.now() - d.getTime()) / 1000);
     if (s < 0) return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    if (s < 60) return 'just now';
-    if (s < 3600) return Math.floor(s / 60) + 'm ago';
-    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-    if (s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
+    if (s < 60) return zh ? '刚刚' : 'just now';
+    if (s < 3600) return Math.floor(s / 60) + (zh ? ' 分钟前' : 'm ago');
+    if (s < 86400) return Math.floor(s / 3600) + (zh ? ' 小时前' : 'h ago');
+    if (s < 7 * 86400) return Math.floor(s / 86400) + (zh ? ' 天前' : 'd ago');
     var sameYear = d.getFullYear() === new Date().getFullYear();
     return d.toLocaleDateString(undefined, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
   }
@@ -90,9 +91,9 @@
     var btn = document.getElementById('send-btn');
     var later = document.getElementById('send-later');
     var scheduling = !!(later && later.value);
-    if (btn) btn.textContent = scheduling ? 'Schedule' : note && note.checked ? 'Add note' : 'Send reply';
+    if (btn) btn.textContent = zh ? (scheduling ? '定时发送' : note && note.checked ? '添加备注' : '发送回复') : scheduling ? 'Schedule' : note && note.checked ? 'Add note' : 'Send reply';
     var solve = document.getElementById('send-solve');
-    if (solve) solve.textContent = note && note.checked ? 'Note & solve' : 'Send & solve';
+    if (solve) solve.textContent = zh ? (note && note.checked ? '备注并解决' : '发送并解决') : note && note.checked ? 'Note & solve' : 'Send & solve';
   }
 
   // Small transient notices. Server code triggers them with
